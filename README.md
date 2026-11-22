@@ -113,13 +113,17 @@ the numbers each page must show, and a 38-step build checklist.
 
 ## 🏗️ How it is built
 
-Every table, the tables it is built from, and its row count after one run:
+The data side in seven steps, from the input files to the report:
 
-![Data flow, table by table](docs/data-flow.svg)
+![Data flow in 7 steps: 6 input files, the input check, the raw load, the star schema, 4 load checks, the Power BI model and the 4-page report](docs/data-flow.drawio.svg)
+
+The same steps by tool:
+
+![Architecture: files, load.py, PostgreSQL 17 in Docker (raw schema, star schema, load checks) and Power BI Desktop (model, report)](docs/architecture.drawio.svg)
 
 The star schema the report reads:
 
-![The star schema](docs/data-model.svg)
+![Star schema: fact_order_line with dim_supplier, dim_product and dim_date, the Buyer role, buyer and client_setting](docs/star-schema.drawio.svg)
 
 - **Client settings** ([`config/client.yaml`](config/client.yaml), read only through `load_config()` in
   [`config.py`](config.py)): the client's name, input file names, rule thresholds, summary week and model,
