@@ -1,0 +1,182 @@
+/// Every measure of the scorecard.
+table _Measures
+	lineageTag: ae75bfcc-035f-532e-97c2-c7bc7eacd9d0
+
+	/// Every order line in the current filter.
+	measure 'Order Lines' =
+			COUNTROWS ( 'Order Line' )
+		formatString: #,0
+		displayFolder: Scorecard
+		lineageTag: d86ef1de-0e06-585e-901e-e92ac7a49c8b
+
+	/// Distinct orders.
+	measure Orders =
+			DISTINCTCOUNT ( 'Order Line'[Order Key] )
+		formatString: #,0
+		displayFolder: Scorecard
+		lineageTag: e43193ad-265c-5b53-9893-ef25a221a727
+
+	/// Lines the customer received, on time or late (in full).
+	measure 'Delivered Lines' =
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] <> "Not delivered" ) )
+		formatString: #,0
+		displayFolder: Scorecard
+		lineageTag: 8d9fca91-97e7-57e9-b9ac-6eb047a01036
+
+	/// Lines delivered on or before the promised date.
+	measure 'On-Time Lines' =
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "On time" ) )
+		formatString: #,0
+		displayFolder: Scorecard
+		lineageTag: 74aa9aa5-0717-5e2d-bf03-bc8801c244cb
+
+	/// Lines delivered after the promised date.
+	measure 'Late Lines' =
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "Late" ) )
+		formatString: #,0
+		displayFolder: Scorecard
+		lineageTag: c5a1ce13-c7fa-5ca2-b4dd-da7c08d7e7f3
+
+	/// On time and in full, out of every order line.
+	measure 'OTIF %' =
+			DIVIDE ( [On-Time Lines], [Order Lines] )
+		formatString: 0.0%
+		displayFolder: Scorecard
+		lineageTag: aaded652-1eb8-54e9-939a-20dd00912f66
+
+	/// Delivered lines out of every order line.
+	measure 'Fill Rate %' =
+			DIVIDE ( [Delivered Lines], [Order Lines] )
+		formatString: 0.0%
+		displayFolder: Scorecard
+		lineageTag: 6ce19c5f-d8c8-5623-8c6f-36dcfa1bb113
+
+	/// Late lines out of delivered lines.
+	measure 'Late Rate %' =
+			DIVIDE ( [Late Lines], [Delivered Lines] )
+		formatString: 0.0%
+		displayFolder: Scorecard
+		lineageTag: f01c69cd-7938-583f-9576-e2809bcac94e
+
+	/// Average days between the promised date and the delivery, late lines only.
+	measure 'Avg Days Late' =
+			CALCULATE (
+			    AVERAGEX ( 'Order Line', RELATED ( 'Order Header'[Days Late] ) ),
+			    KEEPFILTERS ( 'Order Header'[Delivery] = "Late" )
+			)
+		formatString: 0.0
+		displayFolder: Scorecard
+		lineageTag: b9f24562-612f-5dd7-bcf3-0faddea53ab1
+
+	/// This supplier's late lines out of all suppliers' late lines.
+	measure 'Share of Late Deliveries %' =
+			DIVIDE ( [Late Lines], CALCULATE ( [Late Lines], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) ) )
+		formatString: 0.0%
+		displayFolder: Suppliers
+		lineageTag: 621cc007-ef49-598f-96bc-8aac81e799bd
+
+	/// Watch_list_times_overall times the late rate of all suppliers in the current filter.
+	measure 'Watch List Threshold %' =
+			VAR _Times = MAX ( 'Client Setting'[Watch List Times Overall] )
+			RETURN
+			    _Times * CALCULATE ( [Late Rate %], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) )
+		formatString: 0.0%
+		displayFolder: Suppliers
+		lineageTag: a10e8bd4-8576-5616-af8b-8cbdf08edc04
+
+	/// 1 for a supplier with at least watch_list_min_lines delivered lines and a late rate at or above the threshold, else 0; blank outside a single supplier.
+	measure 'On Watch List' =
+			VAR _EnoughLines = [Delivered Lines] >= MAX ( 'Client Setting'[Watch List Min Lines] )
+			VAR _TooLate = [Late Rate %] >= [Watch List Threshold %]
+			RETURN
+			    IF ( HASONEVALUE ( 'Supplier'[Supplier Key] ), INT ( _EnoughLines && _TooLate ) )
+		formatString: 0
+		displayFolder: Suppliers
+		lineageTag: acb0692f-1185-5031-9081-45a0bf87e6b3
+
+	/// How many suppliers are on the watch list.
+	measure 'Watch List Suppliers' =
+			VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
+			RETURN
+			    COUNTROWS ( _Watched ) + 0
+		formatString: #,0
+		displayFolder: Suppliers
+		lineageTag: e3be149c-62a2-555b-9e6b-5c1ad0111ca0
+
+	/// Watch-list suppliers' delivered lines out of all delivered lines.
+	measure 'Watch List Share of Delivered %' =
+			VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
+			RETURN
+			    DIVIDE ( SUMX ( _Watched, [Delivered Lines] ), [Delivered Lines] )
+		formatString: 0.0%
+		displayFolder: Suppliers
+		lineageTag: d775dbe4-7122-5f5e-b477-3d828c607909
+
+	/// Watch-list suppliers' late lines out of all late lines.
+	measure 'Watch List Share of Late %' =
+			VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
+			RETURN
+			    DIVIDE ( SUMX ( _Watched, [Late Lines] ), [Late Lines] )
+		formatString: 0.0%
+		displayFolder: Suppliers
+		lineageTag: e597f44c-377a-5506-ac86-cd58991491b0
+
+	/// Lines the carrier received.
+	measure 'Handed Over Lines' =
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Handover] <> "Not handed over" ) )
+		formatString: #,0
+		displayFolder: Hand-over
+		lineageTag: 495bfaa0-bc69-51d5-a672-698885be184f
+
+	/// Lines the supplier handed to the carrier after its deadline.
+	measure 'Late Hand-over Lines' =
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Handover] = "Late hand-over" ) )
+		formatString: #,0
+		displayFolder: Hand-over
+		lineageTag: 31f3dea0-7bac-5783-b40c-6d55471fd3f0
+
+	/// Late hand-overs out of all hand-overs.
+	measure 'Late Hand-over Rate %' =
+			DIVIDE ( [Late Hand-over Lines], [Handed Over Lines] )
+		formatString: 0.0%
+		displayFolder: Hand-over
+		lineageTag: bca6f336-eee4-5a21-b706-7045f7dc6a17
+
+	/// The share of late deliveries that started with a late hand-over by the supplier.
+	measure 'Late After Late Hand-over %' =
+			DIVIDE (
+			    CALCULATE ( [Late Lines], KEEPFILTERS ( 'Order Line'[Handover] = "Late hand-over" ) ),
+			    [Late Lines]
+			)
+		formatString: 0.0%
+		displayFolder: Hand-over
+		lineageTag: f943c4a2-5db9-5dca-9092-2d0126822ab4
+
+	/// Order lines counted on the day the customer ordered (the inactive order-date role of Date). By month it shows the demand the later deliveries answer.
+	measure 'Lines Ordered' =
+			CALCULATE ( [Order Lines], USERELATIONSHIP ( 'Order Header'[Order Date], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Date roles
+		lineageTag: a2b38d09-e6c5-5770-9a4e-29b82bcf1b9e
+
+	/// Delivered lines counted on the day the customer got them (the inactive delivery-date role of Date). An order that never arrived is on no day.
+	measure 'Lines Received' =
+			CALCULATE ( [Delivered Lines], USERELATIONSHIP ( 'Order Header'[Delivered Date], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Date roles
+		lineageTag: afcb2e0d-c209-5b7f-ae94-a8d4469b46a2
+
+	column Measures
+		dataType: string
+		isHidden
+		lineageTag: a6f0aac4-006b-5879-b608-c554550967e5
+		summarizeBy: none
+		sourceColumn: Measures
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Measures = text], {})
+				in
+				    Source

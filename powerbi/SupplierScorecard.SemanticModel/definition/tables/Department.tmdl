@@ -1,0 +1,37 @@
+/// Dimension. One row per department that buys a group of categories. Row-level security filters this table.
+table Department
+	lineageTag: 85729689-5a62-585f-b345-dbddbba1c852
+
+	/// Key of the department, numbered by name.
+	column 'Department Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 24a65d09-ac92-51fa-a895-d5447a306db3
+		summarizeBy: none
+		sourceColumn: Department Key
+
+		annotation SummarizationSetBy = User
+
+	/// The buying department, from the categories file. Products with no category sit in Other.
+	column Department
+		dataType: string
+		lineageTag: 74aa832c-0691-5bd1-a77f-186117cc39c1
+		summarizeBy: none
+		sourceColumn: Department
+
+		annotation SummarizationSetBy = User
+
+	partition Department = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_department"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"department_key", "Department Key"}, {"department", "Department"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Department Key", Int64.Type},
+					{"Department", type text}
+				    })
+				in
+				    Typed

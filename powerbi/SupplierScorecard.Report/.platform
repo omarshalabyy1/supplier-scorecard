@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Supplier scorecard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1d282d27-3189-50f1-8c73-8e3b95a2799c"
+  }
+}

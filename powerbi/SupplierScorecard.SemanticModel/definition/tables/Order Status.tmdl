@@ -1,0 +1,37 @@
+/// Dimension. One row per order status in use (delivered, shipped, canceled ...).
+table 'Order Status'
+	lineageTag: 6872a227-d958-5fdd-a32b-38d3b01f50ca
+
+	/// Key of the status, numbered in alphabetical order.
+	column 'Order Status Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 1a340dc5-dbf9-53b2-b484-0b62fee61319
+		summarizeBy: none
+		sourceColumn: Order Status Key
+
+		annotation SummarizationSetBy = User
+
+	/// The status of the order in the source system.
+	column Status
+		dataType: string
+		lineageTag: 7edf4410-7fa4-595b-a50e-f03b765c86b9
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = User
+
+	partition 'Order Status' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_order_status"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"order_status_key", "Order Status Key"}, {"status", "Status"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Order Status Key", Int64.Type},
+					{"Status", type text}
+				    })
+				in
+				    Typed

@@ -24,7 +24,7 @@ it is off, fix that step first.
    python load.py
    ```
 
-   **Check:** it prints `star.fact_order_line 112,650 rows` and ends with `All checks passed.`
+   **Check:** it prints `star.fact_order_line 112,650 rows` and `star.order_header 98,666 rows` and ends with `All checks passed.`
 4. Start Ollama on the CPU, in its own PowerShell window that stays open. If the Ollama icon is in the
    taskbar tray, right-click it → **Quit Ollama** first. (The CPU setting is needed while the NVIDIA
    driver is older than Ollama expects; with a newer driver, start Ollama normally.)
@@ -62,34 +62,33 @@ it is off, fix that step first.
 
 10. **Home → Transform data.** Create `Warehouse` (connect with `warehouse.user` and `DB_PASSWORD`, demo
     `scorecard` and `scorecard`, without encryption if asked) and untick its **Enable load**.
-11. Create the seven queries in this order, pasting each one's M code: `fact_order_line`, `dim_supplier`,
-    `dim_product`, `dim_date`, `buyer`, `weekly_summary`, `client_setting`.
+11. Create the thirteen queries, pasting each one's M code from `01-power-query.md`: Order Line, Order Header, Order Status, Date,
+    Supplier, Supplier City, Supplier State, Product, Category, Department, Buyer, Client Setting, Weekly Summary.
 12. **Home → Close & Apply.** Then **Home → Enter data**, name it `_Measures`, **Load**.
 13. Open **Table view** and click each table; the row count is at the bottom left.
-    **Check:** fact_order_line 112,650 · dim_supplier 3,095 · dim_product 32,951 · dim_date 774 ·
-    buyer 10 · weekly_summary 11 · client_setting 1.
+    **Check:** the row counts in `06-checks.md` (Order Line 112,650 · Order Header 98,666 · Date 782 · Supplier 3,095 · Product 32,951 ...).
 
 ## Model (`02-model.md`)
 
-14. **Model view:** delete every relationship Power BI made on its own, then create the three in the
-    table (Many to one, Single, Active).
-15. Mark `dim_date` as the date table (column `date`).
-16. Sort `dim_date[month]` by `month_sort`.
-17. Set the column formats and summarization from the table in `02-model.md`.
-18. Add the calculated columns `Delivery` and `Handover` to `fact_order_line` (top of `03-measures.dax`).
-19. Hide the columns and the `buyer` and `client_setting` tables listed under "Hidden columns".
+14. **Model view:** delete every relationship Power BI made on its own, then create the eleven in the
+    table of `02-model.md` (Many to one, Single; the order-date and delivered-date ones inactive).
+15. Mark `Date` as the date table (column `Date`).
+16. Sort `Date[Month]` by `Month Sort`.
+17. Set the column formats and summarization (Don't summarize) as in `02-model.md`.
+18. Add the calculated columns `Delivery` and `Days Late` to `Order Header` and `Handover` to `Order Line` (top of `03-measures.dax`).
+19. Hide the columns and the `Buyer` and `Client Setting` tables listed under "Settings, sort, formats, hidden columns".
 
 ## Measures (`03-measures.dax`)
 
-20. Paste the 19 measures one by one into `_Measures`, each with its format string and display folder.
+20. Paste the 21 measures one by one into `_Measures`, each with its format string and display folder.
     Then delete `Column1` from `_Measures`.
 21. On a blank page, drop three cards: `[Order Lines]`, `[Late Lines]`, `[Late Rate %]` (Display units: None).
     **Check:** 112,650 · 7,265 · 6.6%. Delete the three cards.
 
 ## Security (`02-model.md`)
 
-22. **Modeling → Manage roles:** create the `Buyer` role with its two DAX filters (`dim_product` and
-    `weekly_summary`), **Save**.
+22. **Modeling → Manage roles:** create the `Buyer` role with its three DAX filters (`Department`,
+    `Order Header` and `Weekly Summary`, from `02-model.md`), **Save**.
 
 ## Page 1 · Scorecard (`04-pages.md`)
 
@@ -115,7 +114,7 @@ it is off, fix that step first.
 ## Page 4 · Supplier detail
 
 30. Add a page, rename it **Supplier detail**, set it up as a drill-through page on
-    `dim_supplier[supplier]` with **Keep all filters** on. Build visuals 2 to 8 (Power BI adds #1, the
+    `Supplier[Supplier]` with **Keep all filters** on. Build visuals 2 to 8 (Power BI adds #1, the
     back button). Hide the page.
 31. **Check:** on page 2, right-click S0082 in the table → **Drill through → Supplier detail**:
     Delivered lines 402 · Late rate 19.4% · On time, in full 80.0% · Hand-overs that were late 31.9% ·

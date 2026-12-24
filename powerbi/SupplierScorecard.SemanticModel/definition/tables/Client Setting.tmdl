@@ -1,0 +1,58 @@
+/// Parameter table, no relationship on purpose. One row with the client's rule values from config/client.yaml. The DAX reads them, so no measure holds a client's number.
+table 'Client Setting'
+	lineageTag: 8e77ebb5-a09d-56f9-b27e-7b95dcea4cca
+	isHidden
+
+	/// A delivery this many days after the promised date still counts as on time.
+	column 'On Time Grace Days'
+		dataType: int64
+		formatString: 0
+		lineageTag: bdf92b56-c69d-5c34-8d9c-f33e2cb782ae
+		summarizeBy: none
+		sourceColumn: On Time Grace Days
+
+		annotation SummarizationSetBy = User
+
+	/// A hand-over this many hours after the supplier's deadline still counts as on time.
+	column 'Handover Grace Hours'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0d625beb-5953-574c-b62a-8ec9c0bcaf7e
+		summarizeBy: none
+		sourceColumn: Handover Grace Hours
+
+		annotation SummarizationSetBy = User
+
+	/// A supplier needs at least this many delivered lines to be judged.
+	column 'Watch List Min Lines'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6e6e4b85-061c-576b-b8d3-d5ba0da06e19
+		summarizeBy: none
+		sourceColumn: Watch List Min Lines
+
+		annotation SummarizationSetBy = User
+
+	/// ... and a late rate at least this many times the rate of all suppliers.
+	column 'Watch List Times Overall'
+		dataType: double
+		lineageTag: a5ebf39c-e106-5301-baf5-8b719b63ab50
+		summarizeBy: none
+		sourceColumn: Watch List Times Overall
+
+		annotation SummarizationSetBy = User
+
+	partition 'Client Setting' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "client_setting"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"on_time_grace_days", "On Time Grace Days"}, {"handover_grace_hours", "Handover Grace Hours"}, {"watch_list_min_lines", "Watch List Min Lines"}, {"watch_list_times_overall", "Watch List Times Overall"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"On Time Grace Days", Int64.Type},
+					{"Handover Grace Hours", Int64.Type},
+					{"Watch List Min Lines", Int64.Type},
+					{"Watch List Times Overall", type number}
+				    })
+				in
+				    Typed

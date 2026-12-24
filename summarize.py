@@ -23,15 +23,18 @@ OLLAMA = "http://localhost:11434/api/chat"
 # for one week and the week before it.
 FACTS_SQL = """
 WITH line AS (
-    SELECT DATE_TRUNC('week', f.due_date)::date = %(week)s                                       AS this_week,
-           f.delivered_date IS NOT NULL                                                          AS delivered,
-           f.delivered_date IS NOT NULL AND f.delivered_date <= f.due_date + c.on_time_grace_days AS on_time,
-           f.delivered_date > f.due_date + c.on_time_grace_days                                  AS late
+    SELECT DATE_TRUNC('week', h.promised_date)::date = %(week)s                                  AS this_week,
+           h.delivered_date IS NOT NULL                                                          AS delivered,
+           h.delivered_date IS NOT NULL AND h.delivered_date <= h.promised_date + c.on_time_grace_days AS on_time,
+           h.delivered_date > h.promised_date + c.on_time_grace_days                             AS late
     FROM star.fact_order_line f
-    JOIN star.dim_product p USING (product_key)
+    JOIN star.order_header h     USING (order_key)
+    JOIN star.dim_product p      USING (product_key)
+    JOIN star.dim_category cat   USING (category_key)
+    JOIN star.dim_department d   USING (department_key)
     CROSS JOIN star.client_setting c
-    WHERE DATE_TRUNC('week', f.due_date)::date IN (%(week)s, %(week)s - 7)
-      AND (%(department)s::text IS NULL OR p.department = %(department)s)
+    WHERE DATE_TRUNC('week', h.promised_date)::date IN (%(week)s, %(week)s - 7)
+      AND (%(department)s::text IS NULL OR d.department = %(department)s)
 )
 SELECT COUNT(*) FILTER (WHERE this_week)                                                   AS lines,
        ROUND(100.0 * COUNT(*) FILTER (WHERE this_week AND late)
@@ -46,12 +49,15 @@ FROM line
 WORST_SUPPLIER_SQL = """
 SELECT s.supplier, COUNT(*) AS late_lines
 FROM star.fact_order_line f
-JOIN star.dim_product p  USING (product_key)
-JOIN star.dim_supplier s USING (supplier_key)
+JOIN star.order_header h     USING (order_key)
+JOIN star.dim_product p      USING (product_key)
+JOIN star.dim_category cat   USING (category_key)
+JOIN star.dim_department d   USING (department_key)
+JOIN star.dim_supplier s     USING (supplier_key)
 CROSS JOIN star.client_setting c
-WHERE DATE_TRUNC('week', f.due_date)::date = %(week)s
-  AND f.delivered_date > f.due_date + c.on_time_grace_days
-  AND (%(department)s::text IS NULL OR p.department = %(department)s)
+WHERE DATE_TRUNC('week', h.promised_date)::date = %(week)s
+  AND h.delivered_date > h.promised_date + c.on_time_grace_days
+  AND (%(department)s::text IS NULL OR d.department = %(department)s)
 GROUP BY s.supplier
 ORDER BY late_lines DESC, s.supplier
 LIMIT 1

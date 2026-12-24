@@ -1,0 +1,166 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "pg01Scorecard",
+  "displayName": "Scorecard",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "sl_department",
+      "target": "tb_weekly_summary",
+      "type": "NoFilter"
+    },
+    {
+      "source": "sl_promised_date",
+      "target": "tb_weekly_summary",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_month",
+      "target": "sl_department",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_month",
+      "target": "sl_promised_date",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_month",
+      "target": "tb_weekly_summary",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_department",
+      "target": "sl_department",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_department",
+      "target": "sl_promised_date",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_late_rate_by_department",
+      "target": "tb_weekly_summary",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "sl_department",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "sl_promised_date",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_orders",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_order_lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_otif",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_fill_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_late_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "kpi_watch_list",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "ch_late_rate_by_month",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_weekly_summary",
+      "target": "ch_late_rate_by_department",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'bg_pg01Scorecard.png'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "bg_pg01Scorecard.png"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fit'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#E9EDF5'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

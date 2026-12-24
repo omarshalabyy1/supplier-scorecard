@@ -1,0 +1,49 @@
+/// Dimension. One row per city and state of the suppliers. The same city name in two states is two rows.
+table 'Supplier City'
+	lineageTag: 97975d46-050f-5ca0-a512-df5399d872ad
+
+	/// Key of the city, numbered by state and city name.
+	column 'City Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: d93af1e8-417e-569c-a2a4-a0ead6b1d2e1
+		summarizeBy: none
+		sourceColumn: City Key
+
+		annotation SummarizationSetBy = User
+
+	/// City of the supplier, as written in the sellers file.
+	column City
+		dataType: string
+		lineageTag: 05cfb350-7c59-5b10-9e8c-36a23be30e10
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the state. Joins Supplier State.
+	column 'State Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b353473a-d20a-5a30-8afb-702fb959dd15
+		summarizeBy: none
+		sourceColumn: State Key
+
+		annotation SummarizationSetBy = User
+
+	partition 'Supplier City' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_supplier_city"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"city_key", "City Key"}, {"city", "City"}, {"state_key", "State Key"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"City Key", Int64.Type},
+					{"City", type text},
+					{"State Key", Int64.Type}
+				    })
+				in
+				    Typed

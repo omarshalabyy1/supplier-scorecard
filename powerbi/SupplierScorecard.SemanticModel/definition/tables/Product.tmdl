@@ -1,0 +1,50 @@
+/// Dimension. One row per product; its category and department are in Category and Department.
+table Product
+	lineageTag: 9b0e1c9a-7b8a-5cde-82f9-09af88b31357
+
+	/// Key of the product. Joins Order Line.
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 2f2d8c12-574d-5c09-be69-3ff01bed511f
+		summarizeBy: none
+		sourceColumn: Product Key
+
+		annotation SummarizationSetBy = User
+
+	/// The product id from the source system.
+	column 'Product ID'
+		dataType: string
+		isHidden
+		lineageTag: fa20192e-9613-53ca-9717-9a87e9855e86
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the product's category; -1 (Unknown) for the products with no category. Joins Category.
+	column 'Category Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9a526a45-e795-5270-a625-bd8d0d09286b
+		summarizeBy: none
+		sourceColumn: Category Key
+
+		annotation SummarizationSetBy = User
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_product"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"product_key", "Product Key"}, {"product_id", "Product ID"}, {"category_key", "Category Key"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Product Key", Int64.Type},
+					{"Product ID", type text},
+					{"Category Key", Int64.Type}
+				    })
+				in
+				    Typed

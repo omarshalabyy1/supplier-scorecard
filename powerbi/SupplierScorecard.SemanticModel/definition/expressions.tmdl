@@ -1,0 +1,10 @@
+/// The warehouse built by load.py: the star schema in the local PostgreSQL (docker compose up -d, python load.py).
+expression Warehouse =
+		let
+		    Source = PostgreSQL.Database("127.0.0.1:5435", "scorecard")
+		in
+		    Source
+	lineageTag: a0759a4e-785b-5832-822b-5588e91b45c4
+
+	annotation PBI_ResultType = Database
+

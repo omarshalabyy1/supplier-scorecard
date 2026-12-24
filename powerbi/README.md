@@ -1,5 +1,45 @@
 # The Power BI report
 
+## The finished file
+
+Open `supplier-scorecard.pbip` in Power BI Desktop. It is a TMDL semantic model
+(`SupplierScorecard.SemanticModel`, with the `Buyer` security role) and a PBIR report
+(`SupplierScorecard.Report`), written from the plan in this folder. It holds no data. To fill it:
+
+1. Start Docker Desktop, then `docker compose up -d` and `python load.py` (needs the four order files in
+   `data/input/`, see `data/input/README.md`), then `python summarize.py` for the weekly summaries.
+2. Open `supplier-scorecard.pbip`, press **Home > Refresh**, sign in to the database with the user and
+   password from `config/client.yaml` and `.env` (`DB_PASSWORD`).
+3. Check the numbers against `06-checks.md`.
+
+The four pages are the ones in `04-pages.md`, at the same positions with the same visuals. Page and visual
+titles are plain-words questions (the page tabs keep their names):
+
+| Page | Title on the page | What it shows |
+|---|---|---|
+| Scorecard | How many customers get their order late? | six cards (the watch-list card is the highlighted one), late rate by month and department, this week's summaries |
+| Suppliers | Which suppliers make you late? | the watch list: its size, its share of deliveries and of late deliveries, every supplier with a flag, volume against late rate |
+| Why late | Did the lateness start with the supplier? | late rate after an on-time and a late hand-over, by department, by month |
+| Supplier detail | (hidden) opened by drill-through from Suppliers | one supplier's late rate by month and its order lines |
+
+| To change | Edit |
+|---|---|
+| a rule (grace days, watch-list size) | `config/client.yaml`, then `python load.py` |
+| a measure | `SupplierScorecard.SemanticModel/definition/tables/_Measures.tmdl` (same DAX as `03-measures.dax`) |
+| a table or a relationship | `sql/02_star.sql`, then the table's file in `SupplierScorecard.SemanticModel/definition/tables/` and `relationships.tmdl` |
+| colours and fonts | `05-theme.json` (copy in `SupplierScorecard.Report/StaticResources/RegisteredResources/`) |
+| the drawn cards behind the visuals | `backgrounds/*.svg` (rendered at 2560 x 1440 into the report) |
+| trend months | the date filter on the two month line charts, `report.trend_from` and `trend_to` |
+
+The model is 14 tables and 11 relationships, drawn in `docs/star-schema.drawio.svg`: the `Order Line` fact and `Order Header`,
+`Order Status`, a `Date` joined three times (promised active, ordered and delivered inactive), the Product > Category > Department and
+Supplier > City > State chains, and three tables kept without a relationship on purpose (`Buyer`, `Client Setting`, `Weekly Summary`).
+
+Written, not opened in Desktop: nobody has yet seen these files render, and the new PostgreSQL SQL has not run (Docker was kept off; the
+same SQL ran on DuckDB, `python analysis/baseline.py`). If Desktop reports an error, note the message and the file.
+
+## Plan from nothing
+
 Everything needed to build the supplier scorecard in Power BI Desktop from nothing, by copy and paste,
 click by click. Nothing is left to choose: every query, column, relationship, measure, visual, colour,
 interaction and filter is written down, with the number to check at each step.
@@ -14,7 +54,7 @@ interaction and filter is written down, with the number to check at each step.
 
 ## Pages
 
-4 pages, 39 visuals, 19 measures, 2 calculated columns, 1 security role.
+4 pages, 39 visuals, 21 measures, 3 calculated columns, 1 security role, 14 tables, 11 relationships.
 
 1. **Scorecard** (12 visuals): the headline cards, the late rate by month and by department, and this
    week's summaries.
@@ -26,9 +66,10 @@ interaction and filter is written down, with the number to check at each step.
 
 | File | What it holds |
 |---|---|
-| `01-power-query.md` | the connection and the seven queries: M code, columns, types, which load |
-| `02-model.md` | tables and grain, relationships, the date table, sort, formats, hidden columns, display folders, security, each with its reason |
-| `03-measures.dax` | the two calculated columns and the 19 measures, grouped by page, each with its format and folder |
+| `01-power-query.md` | the connection and the thirteen table queries: M code, column names, types |
+| `02-model.md` | the model: grain per table, relationships, the three date roles, header and line, hierarchies, tables without a relationship, security, what changed |
+| `numbers.json`, `baseline.json` | row count per table, and the headline numbers captured before the redesign (`python analysis/baseline.py`) |
+| `03-measures.dax` | the three calculated columns and the 21 measures, grouped by display folder, each with its format |
 | `04-pages.md` | every page and visual in build order: fields, titles, sort, colours, positions, slicers |
 | `05-theme.json` | the theme shared by all the portfolio reports, written by `python theme.py` from `report.colours` |
 | `06-checks.md` | the number every card, chart and table must show, including the view as one buyer |

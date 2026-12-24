@@ -15,7 +15,7 @@ shows icons in its top-right corner: **Filter** (funnel) or **None** (circle wit
 the table says. Click **Edit interactions** again to finish. Numbers are the visual `#` in
 `04-pages.md`; text boxes take no part.
 
-`weekly_summary` has no relationship, so no click and no slicer changes the summary table; it is set to
+`Weekly Summary` has no relationship, so no click and no slicer changes the summary table; it is set to
 None everywhere to make that explicit. Only security filters it.
 
 ## Page 1 · Scorecard
@@ -74,7 +74,7 @@ table is a list to read.
 | Setting | Value |
 |---|---|
 | Target page | Supplier detail (hidden) |
-| Drill-through field | `dim_supplier[supplier]` |
+| Drill-through field | `Supplier[Supplier]` |
 | Keep all filters | On (the department and date slicers carry over) |
 | Cross-report | Off |
 | Start from | right-click a supplier in page 2 #8 or #9 → Drill through → Supplier detail |
@@ -84,11 +84,11 @@ table is a list to read.
 
 | Level | Where | Filter | Why |
 |---|---|---|---|
-| Visual | page 1 #10, page 3 #10 | `dim_date[date]` on or after `report.trend_from` and on or before `report.trend_to` (`config/client.yaml`) | the months with enough deliveries to judge; the first and last months of a history are often thin |
-| Visual | page 1 #12 | `weekly_summary[week_start]` Top 1 by Latest | show only the newest week's summaries |
+| Visual | page 1 #10, page 3 #10 | `Date[Date]` on or after `report.trend_from` and on or before `report.trend_to` (`config/client.yaml`) | the months with enough deliveries to judge; the first and last months of a history are often thin |
+| Visual | page 1 #12 | `Weekly Summary[Week Start]` Top 1 by Latest | show only the newest week's summaries |
 | Visual | page 2 #8 | `Delivered Lines` is greater than or equal to 1 | list only suppliers that delivered something |
 | Visual | page 3 #8 | `Handover` is Late hand-over or On-time hand-over | lines never handed over have no hand-over to judge |
-| Page | page 4 | drill-through on `dim_supplier[supplier]` | set by the drill-through |
+| Page | page 4 | drill-through on `Supplier[Supplier]` | set by the drill-through |
 | Report | none | | |
 
 ## Not used

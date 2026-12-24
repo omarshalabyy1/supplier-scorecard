@@ -11,15 +11,50 @@ same way.
 
 ## Row counts (Table view, bottom left)
 
+From `numbers.json`: `python analysis/baseline.py --counts` runs `sql/02_star.sql` on the input files in DuckDB. `Weekly Summary` is
+written by `summarize.py` (needs Ollama), so its 11 rows are from the last run, not recomputed.
+
 | Table | Rows |
 |---|---|
-| `fact_order_line` | 112,650 |
-| `dim_supplier` | 3,095 |
-| `dim_product` | 32,951 |
-| `dim_date` | 774 |
-| `buyer` | 10 |
-| `weekly_summary` | 11 |
-| `client_setting` | 1 (0, 0, 30, 2) |
+| `Order Line` | 112,650 |
+| `Order Header` | 98,666 |
+| `Order Status` | 7 |
+| `Date` | 782 (4 Sep 2016 to 25 Oct 2018) |
+| `Supplier` | 3,095 |
+| `Supplier City` | 636 |
+| `Supplier State` | 23 |
+| `Product` | 32,951 |
+| `Category` | 74 (73 and Unknown) |
+| `Department` | 10 |
+| `Buyer` | 10 |
+| `Client Setting` | 1 (0, 0, 30, 2) |
+| `Weekly Summary` | 11 |
+
+## Baseline: the numbers did not change with the redesign
+
+Captured from the input files before the model changed (`python analysis/baseline.py --capture` -> `baseline.json`), and recomputed from
+the redesigned tables, joined back by key (`python analysis/baseline.py`): every number in `baseline.json` is identical (overall
+scorecard, 10 departments, 23 states, 18 promised months, top 10 suppliers, S0082, the watch list, the summary week, the date roles).
+This proves the data and the keys. The DAX is **not** run: check the pages below in Desktop.
+
+Late lines by supplier state (all 23 are in `baseline.json`):
+
+| State | Order lines | Delivered | Late | Late rate | Share of late lines |
+|---|---|---|---|---|---|
+| SP | 80,342 | 78,600 | 5,586 | 7.1% | 76.9% |
+| PR | 8,671 | 8,487 | 450 | 5.3% | 6.2% |
+| MG | 8,827 | 8,602 | 412 | 4.8% | 5.7% |
+| RJ | 4,818 | 4,689 | 324 | 6.9% | 4.5% |
+| SC | 4,075 | 4,000 | 194 | 4.9% | 2.7% |
+
+The date roles (measures `Lines Ordered`, `Lines Received`; tooltips of the Supplier detail line chart, so also check them in a table with `Date[Year]`):
+
+| Measure | Total | Year 2018 |
+|---|---|---|
+| Lines Ordered | 112,650 | 61,416 |
+| Lines Received | 110,196 | 63,070 |
+
+Lines promised in 2018 (the active role, `Order Lines` by `Date[Year]`): 66,743. On Supplier detail for S0082, hover each month of the line chart: the `Lines Ordered` tooltips add up to 405 and the `Lines Received` tooltips to 402 (3 lines never arrived).
 
 ## Page 1 · Scorecard
 
@@ -103,9 +138,11 @@ Beauty 29.8% · Tools, Garden & Auto 23.6% · Sports & Fashion 20.0%.
 | 4 | Late rate | 19.4% |
 | 5 | On time, in full | 80.0% |
 | 6 | Hand-overs that were late | 31.9% |
-| 8 | Table | 405 rows (402 delivered, 3 not); 78 with Delivery = "Late" |
+| 8 | Table | 405 rows (402 delivered, 3 not), with the order status in its own column; 78 with Delivery = "Late" |
 
 ## Row-level security (Modeling → View as → `buyer.electronics@example.com`, role Buyer)
+
+`python analysis/rls_check.py` replays the role's three rules per department and checks the design (see `02-model.md`, Security): PASS. It does not run the engine, so do the View as check below. Extra check after the redesign: while viewing as Electronics, a table of `Order Header[Order ID]` alone must show 15,383 rows, not 98,666.
 
 | Page | Visual | Must show |
 |---|---|---|

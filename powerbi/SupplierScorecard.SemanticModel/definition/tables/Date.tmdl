@@ -1,0 +1,72 @@
+/// Dimension, the one calendar. One row per day from the first order to the last promised or delivered day, no gaps. Order Header joins it three times: promised date (active), order date and delivery date (inactive, used by USERELATIONSHIP measures).
+table Date
+	lineageTag: bc941b66-6a76-52e0-be9f-75aa4dfd1b6d
+	dataCategory: Time
+
+	/// Calendar day.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		lineageTag: d7aa5224-77fe-5e90-b818-74702df97eb0
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	/// Calendar year.
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: cc4203bc-bfb0-5f77-bf77-73a510e001e3
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	/// Month and year, for example Aug 2018. Sorted by Month Sort.
+	column Month
+		dataType: string
+		lineageTag: 25e8e4a4-d59b-5cdf-b5d3-cc1e43cf4b4b
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Sort'
+
+		annotation SummarizationSetBy = User
+
+	/// Year times 100 plus month. Sorts the Month column.
+	column 'Month Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 454bc5ec-7f88-5828-8c61-9cce9708295a
+		summarizeBy: none
+		sourceColumn: Month Sort
+
+		annotation SummarizationSetBy = User
+
+	/// The Monday of the week.
+	column 'Week Start'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 11fd9422-c066-573e-abde-a1ebd5eb5772
+		summarizeBy: none
+		sourceColumn: Week Start
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_date"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"date", "Date"}, {"year", "Year"}, {"month", "Month"}, {"month_sort", "Month Sort"}, {"week_start", "Week Start"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Date", type date},
+					{"Year", Int64.Type},
+					{"Month", type text},
+					{"Month Sort", Int64.Type},
+					{"Week Start", type date}
+				    })
+				in
+				    Typed

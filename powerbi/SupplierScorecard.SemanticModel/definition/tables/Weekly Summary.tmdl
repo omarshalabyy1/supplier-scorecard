@@ -1,0 +1,46 @@
+/// Summary table, no relationship on purpose. One short written summary per department per week, written by summarize.py. Only its own security rule filters it.
+table 'Weekly Summary'
+	lineageTag: d47f0023-8c98-5612-815a-823b5e16f960
+
+	/// The Monday of the week the summary covers.
+	column 'Week Start'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 174dab62-790c-5ef6-8b39-06d2df46bb50
+		summarizeBy: none
+		sourceColumn: Week Start
+
+		annotation SummarizationSetBy = User
+
+	/// The department the summary is about, or All departments.
+	column Department
+		dataType: string
+		lineageTag: bf850fac-2acf-5e0c-b92e-e69be98a234c
+		summarizeBy: none
+		sourceColumn: Department
+
+		annotation SummarizationSetBy = User
+
+	/// Two or three sentences of the week's numbers, checked against the data.
+	column Summary
+		dataType: string
+		lineageTag: 12f22ef2-c050-5b19-8832-117f3f1a0488
+		summarizeBy: none
+		sourceColumn: Summary
+
+		annotation SummarizationSetBy = User
+
+	partition 'Weekly Summary' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "weekly_summary"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"week_start", "Week Start"}, {"department", "Department"}, {"summary", "Summary"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Week Start", type date},
+					{"Department", type text},
+					{"Summary", type text}
+				    }),
+				    Kept = Table.SelectColumns(Typed, {"Week Start", "Department", "Summary"})
+				in
+				    Kept

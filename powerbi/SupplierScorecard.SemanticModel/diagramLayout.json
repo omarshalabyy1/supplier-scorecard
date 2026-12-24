@@ -1,0 +1,204 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1012.0,
+            "y": 1077.0
+          },
+          "nodeIndex": "Order Line",
+          "nodeLineageTag": "6c1ab43a-6d23-562f-afc3-ff83513ad6b1",
+          "size": {
+            "height": 220,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 1012.0,
+            "y": 570.0
+          },
+          "nodeIndex": "Order Header",
+          "nodeLineageTag": "0df0af74-19a2-55cc-b100-ad18bdeea90d",
+          "size": {
+            "height": 298,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 1361.6,
+            "y": 675.0
+          },
+          "nodeIndex": "Order Status",
+          "nodeLineageTag": "6872a227-d958-5fdd-a32b-38d3b01f50ca",
+          "size": {
+            "height": 116,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 1012.0,
+            "y": 150.0
+          },
+          "nodeIndex": "Date",
+          "nodeLineageTag": "bc941b66-6a76-52e0-be9f-75aa4dfd1b6d",
+          "size": {
+            "height": 194,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 1361.6,
+            "y": 1107.0
+          },
+          "nodeIndex": "Supplier",
+          "nodeLineageTag": "11c65e58-76e8-5904-acea-8dbc45496afb",
+          "size": {
+            "height": 168,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 1674.4,
+            "y": 1122.0
+          },
+          "nodeIndex": "Supplier City",
+          "nodeLineageTag": "97975d46-050f-5ca0-a512-df5399d872ad",
+          "size": {
+            "height": 142,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 1987.2,
+            "y": 1137.0
+          },
+          "nodeIndex": "Supplier State",
+          "nodeLineageTag": "4fc1bf75-0136-5792-9530-030593cf93bd",
+          "size": {
+            "height": 116,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 662.4,
+            "y": 1122.0
+          },
+          "nodeIndex": "Product",
+          "nodeLineageTag": "9b0e1c9a-7b8a-5cde-82f9-09af88b31357",
+          "size": {
+            "height": 142,
+            "width": 234
+          },
+          "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 349.6,
+            "y": 1122.0
+          },
+          "nodeIndex": "Category",
+          "nodeLineageTag": "765c31da-b333-5456-9613-af07d070bcc6",
+          "size": {
+            "height": 142,
+            "width": 234
+          },
+          "zIndex": 9
+        },
+        {
+          "location": {
+            "x": 36.8,
+            "y": 1137.0
+          },
+          "nodeIndex": "Department",
+          "nodeLineageTag": "85729689-5a62-585f-b345-dbddbba1c852",
+          "size": {
+            "height": 116,
+            "width": 234
+          },
+          "zIndex": 10
+        },
+        {
+          "location": {
+            "x": 36.8,
+            "y": 1632.0
+          },
+          "nodeIndex": "Buyer",
+          "nodeLineageTag": "9d00e128-b313-5847-86e7-d8c53da964fb",
+          "size": {
+            "height": 116,
+            "width": 234
+          },
+          "zIndex": 11
+        },
+        {
+          "location": {
+            "x": 349.6,
+            "y": 1602.0
+          },
+          "nodeIndex": "Client Setting",
+          "nodeLineageTag": "8e77ebb5-a09d-56f9-b27e-7b95dcea4cca",
+          "size": {
+            "height": 168,
+            "width": 234
+          },
+          "zIndex": 12
+        },
+        {
+          "location": {
+            "x": 662.4,
+            "y": 1617.0
+          },
+          "nodeIndex": "Weekly Summary",
+          "nodeLineageTag": "d47f0023-8c98-5612-815a-823b5e16f960",
+          "size": {
+            "height": 142,
+            "width": 234
+          },
+          "zIndex": 13
+        },
+        {
+          "location": {
+            "x": 1312.0,
+            "y": 1695.0
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "ae75bfcc-035f-532e-97c2-c7bc7eacd9d0",
+          "size": {
+            "height": 90,
+            "width": 234
+          },
+          "zIndex": 14
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 50,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

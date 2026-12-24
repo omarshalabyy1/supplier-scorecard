@@ -29,7 +29,7 @@ Think of it like a relay race with two batons. The supplier runs the first leg a
 | **Order, order line** | An order is one purchase by a customer. An order line is one item in that order, sold by one supplier. One order can have several lines. |
 | **Carrier** | The delivery company that takes the item from the supplier to the customer. |
 | **Hand-over, hand-over deadline** | The moment the supplier gives the item to the carrier, and the latest time it promised to do so (the supplier's promise). |
-| **Promised date** | The delivery date promised to the customer (the customer's promise). In the tables it is called `due_date`. |
+| **Promised date** | The delivery date promised to the customer (the customer's promise). In the tables it is called `promised_date` (`Promised Date` in the report). |
 | **In full** | The line was delivered. The data has no part quantities, so a line is either delivered or not. |
 | **On time** | Delivered on or before the promised date. |
 | **Late** | Delivered after the promised date. |
@@ -47,14 +47,14 @@ Think of it like a relay race with two batons. The supplier runs the first leg a
 | **CSV** | Comma-separated values: a plain text file of a table, one row per line. The six inputs are CSV files. |
 | **`COPY`** | The PostgreSQL command that loads a whole file into a table at once. Much faster than inserting rows one by one. |
 | **Transaction** | A group of database changes that all succeed together or are all undone together ("rolled back"). The whole load is one transaction. |
-| **Fact table** | The big table of events you count. Here `fact_order_line`: one row per order line, with both promises' dates. |
-| **Dimension table** | A smaller lookup table that describes the facts: the suppliers (`dim_supplier`), the products (`dim_product`) and the days (`dim_date`). You filter and group by them. |
-| **Star schema** | One fact table in the middle with dimension tables around it, like a star. It is the standard shape for Power BI reports. See [data-model.svg](data-model.svg). |
+| **Fact table** | The big table of events you count. Here `fact_order_line` (`Order Line` in the report): one row per order line, with the supplier's hand-over deadline. The dates and the status of the order sit once per order in a header table, `order_header`. |
+| **Dimension table** | A smaller lookup table that describes the facts: the suppliers (`dim_supplier`), the products (`dim_product`) and the days (`dim_date`). You filter and group by them. A supplier sits in a city and a city in a state (`dim_supplier_city`, `dim_supplier_state`); a product sits in a category and a category in a department (`dim_category`, `dim_department`). |
+| **Star schema** | One fact table in the middle with dimension tables around it, like a star. It is the standard shape for Power BI reports. See [star-schema.drawio.svg](star-schema.drawio.svg). |
 | **Grain** | What one row of a table stands for. The grain of `fact_order_line` is "one item of one order, from one supplier". |
 | **Primary key (PK)** | The column (or columns) that makes each row unique. Two rows can never share it, so a duplicated row stops the load. |
 | **Foreign key (FK)** | A column that must point to an existing row in another table. A product whose category is missing from `categories.csv` stops the load. |
 | **Natural key, surrogate key** | A natural key already exists in the data (a seller's long id). A surrogate key is a made-up number: `supplier_key` 1, 2, 3, and the short code `S0001`, `S0002` built from it. |
-| **Date table** | `dim_date`: one row per day, so every day exists even if nothing happened on it. Power BI needs one to group by month and week. |
+| **Date table** | `dim_date` (`Date` in the report): one row per day, so every day exists even if nothing happened on it. Power BI needs one to group by month and week. The order, promised and delivery dates all use it: one date table, three roles. |
 | **Python, pandas** | Python is a programming language. pandas is its library for tables. `load.py`, `summarize.py` and the notebook use them. |
 | **Notebook** | `analysis/analysis.ipynb`, a file that mixes code, its output and notes. It computes every number in the README from the input files. |
 | **Docker, Docker Compose** | Docker runs programs in a ready-made box called a container, so nobody installs PostgreSQL by hand. `docker-compose.yml` says which box to start. |
@@ -86,13 +86,13 @@ Run in this order (the commands are in the README's "Run it" section):
 | 0 | `docker-compose.yml` | Starts PostgreSQL 17 in a container on port 5435. |
 | 0 | `config/client.yaml`, `config.py` | Hold every setting; `config.py` (`load_config()`) is the only reader, and it stops if a setting or the password is missing. |
 | 1 | `load.py` + `sql/01_raw.sql` | Checks that the 6 input files exist and have the needed columns, before the database changes. Then loads each into a `raw` table with `COPY`, unchanged. Primary keys stop a duplicated row; a foreign key stops a product category that `categories.csv` does not know. |
-| 2 | `sql/02_star.sql` | Builds the star schema: `dim_supplier` (gives each supplier its code), `dim_product` (category and department; a product with no category goes to "Other"), `dim_date`, `fact_order_line`, plus `buyer`, `client_setting` (the rule thresholds from `client.yaml`) and an empty `weekly_summary`. |
-| 3 | `sql/03_checks.sql` | Four checks: every order line reached the fact table, every department has a buyer, every promised date is in `dim_date`, and no delivery comes before its purchase. If any fails, `load.py` stops with `CHECK FAILED` and the whole transaction is undone, so the report keeps the last good load. |
+| 2 | `sql/02_star.sql` | Builds the star schema, 13 tables: `fact_order_line` (one row per order line) and `order_header` (one row per order, with its status and its order, promised and delivery dates); the lookups `dim_supplier` (gives each supplier its code) > `dim_supplier_city` > `dim_supplier_state`, `dim_product` > `dim_category` (a product with no category goes to category Unknown) > `dim_department` (department "Other" for it), `dim_order_status` and `dim_date`; plus `buyer`, `client_setting` (the rule thresholds from `client.yaml`) and an empty `weekly_summary`. |
+| 3 | `sql/03_checks.sql` | Five checks: every order line reached the fact table, every order in the header has a line, every department has a buyer, every order, promised and delivery date is in `dim_date`, and no delivery comes before its purchase. If any fails, `load.py` stops with `CHECK FAILED` and the whole transaction is undone, so the report keeps the last good load. |
 | 4 | `summarize.py` | For the week in `summary.week`, works out each department's numbers in SQL, sends them to the local model, checks the answer and saves it in `star.weekly_summary`. See "The weekly summary" below. |
 | 5 | `theme.py` | Writes the Power BI theme file (`powerbi/05-theme.json`) from the colours in `client.yaml`. |
 | 6 | `analysis/analysis.ipynb` | Reads the input files with pandas (not the database), computes every number in the README and draws the charts in `docs/`. |
 | 7 | `sql/check_numbers.sql` | The same headline numbers in SQL on the database, so the notebook and the database can be compared. |
-| 8 | `powerbi/` | Step-by-step instructions to build the report: queries, model, the 2 calculated columns and 19 measures (`03-measures.dax`), pages, theme, and the numbers each visual must show (`06-checks.md`), in a 38-step checklist. |
+| 8 | `powerbi/` | Step-by-step instructions to build the report: queries, model, the 3 calculated columns and 21 measures (`03-measures.dax`), pages, theme, and the numbers each visual must show (`06-checks.md`), in a 38-step checklist. |
 
 The 6 input files: 4 come from the order history (orders, order items, products, sellers; you download them, see Data in the README) and 2 are small files committed in `data/input/` (`categories.csv` gives each category its department, `buyers.csv` gives each buyer's sign-in its department).
 
@@ -102,10 +102,10 @@ One real order line from the data (order `001d8f0e…`, line 1). This order has 
 
 | Moment | Date and time | Column |
 |---|---|---|
-| Ordered | 14 May 2017, 17:19 | `purchase_date` |
+| Ordered | 14 May 2017, 17:19 | `order_date` |
 | Supplier's hand-over deadline | 18 May 2017, 17:35 | `handover_due` |
 | Handed to the carrier | 24 May 2017, 15:45 | `handed_over` |
-| Promised to the customer | 24 May 2017 | `due_date` |
+| Promised to the customer | 24 May 2017 | `promised_date` |
 | Delivered | 26 May 2017 | `delivered_date` |
 
 1. **In full?** There is a delivery date, so yes. It counts in Delivered Lines.
@@ -176,7 +176,7 @@ The README quotes one summary: Home & Furniture, week of 27 August 2018. The not
 
 Things that can look wrong but are not:
 
-- **99,441 orders in data-flow.svg, 98,666 in the headline.** 775 orders in the orders file have no order line: 603 "unavailable", 164 "canceled", 5 "created", 2 "invoiced" and 1 "shipped". With no line, they have no supplier to score.
+- **99,441 orders in `raw.orders`, 98,666 in the headline.** 775 orders in the orders file have no order line: 603 "unavailable", 164 "canceled", 5 "created", 2 "invoiced" and 1 "shipped". With no line, they have no supplier to score.
 - **3,095 suppliers, but 2,970 "that delivered".** 125 suppliers never delivered a single line (206 lines in total), so they have no late rate. They still count in Order Lines and OTIF.
 - **91.4% + 6.6% is not 100%.** They use different bottoms. OTIF divides by all 112,650 lines; the late rate divides by the 110,196 delivered lines. Counted the same way: 102,931 on time + 7,265 late + 2,454 not delivered = 112,650.
 - **10,271 + 99,924 = 110,195, one less than 110,196 delivered.** One delivered line has no carrier date, so it has no hand-over to judge. And the 10,423 late hand-overs in all are more than the 10,271 in the hand-over chart, because 152 of them were never delivered.
@@ -184,25 +184,25 @@ Things that can look wrong but are not:
 - **29%, 29.0%, 29.02%.** The same number, rounded to 0, 1 or 2 decimals in different places. The same goes for 12% and 12.0%, and "4 times" for 3.98.
 - **More order lines (112,650) than orders (98,666).** One order can hold several items: the example order has two lines.
 - **"Other" holds 1,914 lines.** 1,603 come from products with no category in the source, and 311 from the one category `categories.csv` puts in "Other".
-- **`dim_date` runs to 12 November 2018,** past the last delivery. It covers every promised date, from 30 September 2016 to 12 November 2018: 774 days.
+- **`dim_date` runs to 25 October 2018,** past the last delivery. It covers every order, promised and delivery date of an order with a line, from 4 September 2016 to 25 October 2018: 782 days.
 - **September 2018 is not in the trend chart, though it has 2,214 delivered lines.** All of them arrived by 31 August, because the history ends there. Any line that would have arrived late is simply missing, so its late rate (0 late) would look perfect when it is not.
 
 ### The diagrams
 
 | Number | Where you see it | What it means |
 |---|---|---|
-| **6 CSV files, 4 order exports** | data-flow.svg | The 6 inputs: 4 from the order history (orders, order items, products, sellers) plus `categories.csv` and `buyers.csv`. |
-| **99,441** | data-flow.svg | Rows in `raw.orders`: every order in the file, including the 775 with no line. Notebook cell 1. |
-| **112,650** | data-flow.svg, data-model.svg | Rows in `raw.order_items` and in `fact_order_line`: one per order line, the same count in both. Notebook cell 1. |
-| **73** | data-flow.svg | Rows in `raw.categories`: one per category in `categories.csv`. |
-| **32,951** | data-flow.svg, data-model.svg | Rows in `raw.products` and `dim_product`: one per product. Notebook cell 1. |
-| **3,095** | data-flow.svg, data-model.svg | Rows in `raw.sellers` and `dim_supplier`: one per supplier. Notebook cell 1. |
-| **10** | data-flow.svg, data-model.svg | Rows in `raw.buyers` and `buyer`: one buyer per department. |
-| **774 rows** | data-flow.svg, data-model.svg | Days in `dim_date`, from 30 September 2016 to 12 November 2018. |
-| **1 row** | data-flow.svg, data-model.svg | `client_setting`: the 4 rule values (0, 0, 30, 2). |
-| **11 rows** | data-flow.svg, data-model.svg | `weekly_summary` after one week: 10 departments plus all departments. |
-| **1 to \*** | data-model.svg | One dimension row links to many fact rows: one supplier has many order lines. |
-| **01 to 05; 1, 2, 3** | how-it-works.svg, data-flow.svg | Step numbers: load, rules, secure, explain, report; and raw, star schema, Power BI. |
+| **6 CSV files, 4 order exports** | data-flow.drawio.svg | The 6 inputs: 4 from the order history (orders, order items, products, sellers) plus `categories.csv` and `buyers.csv`. |
+| **99,441** | `load.py` output | Rows in `raw.orders`: every order in the file, including the 775 with no line. Notebook cell 1. |
+| **112,650** | `load.py` output, star-schema.drawio.svg | Rows in `raw.order_items` and in `fact_order_line`: one per order line, the same count in both. Notebook cell 1. |
+| **73** | `load.py` output | Rows in `raw.categories`: one per category in `categories.csv`. |
+| **32,951** | `load.py` output, star-schema.drawio.svg | Rows in `raw.products` and `dim_product`: one per product. Notebook cell 1. |
+| **3,095** | `load.py` output, star-schema.drawio.svg | Rows in `raw.sellers` and `dim_supplier`: one per supplier. Notebook cell 1. |
+| **10** | `load.py` output, star-schema.drawio.svg | Rows in `raw.buyers` and `buyer`: one buyer per department. |
+| **782 rows** | star-schema.drawio.svg | Days in `dim_date`, from 4 September 2016 to 25 October 2018. |
+| **1 row** | star-schema.drawio.svg | `client_setting`: the 4 rule values (0, 0, 30, 2). |
+| **11 rows** | powerbi/06-checks.md | `weekly_summary` after one week: 10 departments plus all departments. |
+| **1 to \*** | star-schema.drawio.svg | One dimension row links to many rows below it: one supplier has many order lines (the crow's foot is the many side). |
+| **01 to 05** | how-it-works.svg | Step numbers: load, rules, secure, explain, report. |
 | **29%** | header.svg, mental-model.svg | The headline: 2,108 / 7,265 (above). |
 | **S0082 19.4%, S1670 16.3% (WATCH)** | header.svg | Two watch-list suppliers. S0082: 78 / 402. S1670: 49 / 300 = 16.33%. Both in notebook cell 12. |
 | **S1236 5.1%** | header.svg | The supplier with the most delivered lines (1,996), shown as a large supplier that is not on the watch list: 102 late / 1,996 = 5.11%. Not printed by the notebook; worked out with pandas. |
@@ -242,7 +242,7 @@ Three ways. The notebook reads the input files with pandas and never touches the
 A supplier with 1 line that arrived late has a 100% late rate, which says nothing. The 30-line minimum keeps out suppliers too small to judge. Twice the overall rate moves with the business: when a buyer filters to one department, the mark becomes twice that department's own rate. Both numbers are client settings and a starting point to tune with the buyers.
 
 **How does each buyer see only their department?**
-One dynamic row-level security role. A `buyer` table maps each sign-in to a department, and the rule keeps only the products whose department matches `USERPRINCIPALNAME()`. The filter then flows from `dim_product` to the fact table. A new buyer is one new row in `buyers.csv`, not a new role.
+One dynamic row-level security role. A `buyer` table maps each sign-in to a department, and the rule keeps only the departments that match `USERPRINCIPALNAME()`. The filter then flows from `dim_department` through the category and the product to the fact table; a second rule keeps only the orders that have a line in the buyer's department. A new buyer is one new row in `buyers.csv`, not a new role.
 
 **How do you stop the LLM from inventing numbers?**
 The model never calculates. SQL works out the facts, and the model only puts them into words. Then code checks the text: every number must be one of the facts, every supplier code must be the one given, and the direction of the late rate must be right. A text that fails is written again, and after three tries the run stops and saves nothing. It runs on Ollama on the laptop, so no order data leaves the machine and there is no cost per call.

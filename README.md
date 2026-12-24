@@ -54,7 +54,7 @@ a late delivery can be traced back to where it started.
 | Late rate | Late lines ÷ delivered lines |
 | Watch list | A supplier with 30+ delivered lines and a late rate at least twice the rate of all suppliers (both numbers are client settings) |
 
-The rules are written once, as two DAX calculated columns, and every measure filters on them
+The rules are written once, as three DAX calculated columns, and every measure filters on them
 ([`powerbi/03-measures.dax`](powerbi/03-measures.dax)).
 
 ## 📈 What it found
@@ -115,7 +115,7 @@ the numbers each page must show, and a 38-step build checklist.
 
 The data side in seven steps, from the input files to the report:
 
-![Data flow in 7 steps: 6 input files, the input check, the raw load, the star schema, 4 load checks, the Power BI model and the 4-page report](docs/data-flow.drawio.svg)
+![Data flow in 7 steps: 6 input files, the input check, the raw load, the star schema, 5 load checks, the Power BI model and the 4-page report](docs/data-flow.drawio.svg)
 
 The same steps by tool:
 
@@ -123,7 +123,7 @@ The same steps by tool:
 
 The star schema the report reads:
 
-![Star schema: fact_order_line with dim_supplier, dim_product and dim_date, the Buyer role, buyer and client_setting](docs/star-schema.drawio.svg)
+![Star schema: the Order Line fact and the Order Header, Order Status, a Date joined three times, the Product, Category, Department and Supplier, City, State chains, and the Buyer, Client Setting and Weekly Summary tables with no relationship; 14 tables and 11 relationships](docs/star-schema.drawio.svg)
 
 - **Client settings** ([`config/client.yaml`](config/client.yaml), read only through `load_config()` in
   [`config.py`](config.py)): the client's name, input file names, rule thresholds, summary week and model,
@@ -132,16 +132,26 @@ The star schema the report reads:
 - **Load** ([`load.py`](load.py), [`sql/`](sql/)): `load.py` first checks every input file in
   `data/input/` and its columns, then loads the needed columns into a `raw` schema, where primary keys
   stop duplicates and a foreign key stops a product category missing from the categories file.
-  [`02_star.sql`](sql/02_star.sql) builds the star schema: `fact_order_line` (one row per order line,
-  with both promises' dates), `dim_supplier`, `dim_product` (category and department), `dim_date`, and
-  `client_setting` (the rule thresholds). [`03_checks.sql`](sql/03_checks.sql) checks that every line
-  reached the fact table, every department has a buyer, every promised date is in the calendar and no
+  [`02_star.sql`](sql/02_star.sql) builds the star schema, 13 tables (grain per table and the relationships:
+  [`powerbi/02-model.md`](powerbi/02-model.md)):
+
+  | Table | One row per |
+  |---|---|
+  | `fact_order_line` | order line, with the supplier's hand-over deadline |
+  | `order_header` | order with a line: status and the order, promised and delivery dates |
+  | `dim_order_status`, `dim_date` | order status; calendar day (one date table for all three dates) |
+  | `dim_supplier` > `dim_supplier_city` > `dim_supplier_state` | supplier; city and state; state |
+  | `dim_product` > `dim_category` > `dim_department` | product; category; buying department |
+  | `buyer`, `client_setting`, `weekly_summary` | buyer sign-in; rule thresholds (one row); written summary |
+
+  [`03_checks.sql`](sql/03_checks.sql) checks that every line reached the fact table, every header has a
+  line, every department has a buyer, every order, promised and delivery date is in the calendar and no
   delivery comes before its purchase. The load runs in one transaction: if a check fails, nothing
   changes and the report keeps the last good load.
-- **Rules:** `Delivery` and `Handover` calculated columns, then 19 measures built on them, from
-  `Order Lines` to `Watch List Share of Late %`; the thresholds come from `client_setting`.
+- **Rules:** `Delivery` (on the order header) and `Handover` (on the order line) calculated columns, then 21 measures built on
+  them, from `Order Lines` to `Lines Received`; the thresholds come from `client_setting`.
 - **Secure:** row-level security with one dynamic role. `buyer` maps each buyer's sign-in to a
-  department, and `USERPRINCIPALNAME()` picks it, so adding a buyer means adding one row to
+  department (the role filters `Department`, `Order Header` and the summary table), and `USERPRINCIPALNAME()` picks it, so adding a buyer means adding one row to
   [`data/input/buyers.csv`](data/input/buyers.csv), not a new role.
 - **Explain:** [`summarize.py`](summarize.py) with Pydantic for the model's JSON output and the three
   checks above.
@@ -182,13 +192,15 @@ If Ollama crashes while loading the model on an older NVIDIA card, run it on the
 ├── load.py              input check → PostgreSQL → star schema → checks
 ├── summarize.py         the weekly summaries, written by a local LLM and checked
 ├── theme.py             the Power BI theme from the client's colours
-├── analysis/            the notebook that computes every number
+├── analysis/            the notebook that computes every number; baseline.py and rls_check.py check the model and the role without Docker or Desktop
 ├── powerbi/             the step-by-step report build
 └── docs/                the diagrams and charts in this README
 ```
 
 ## ⚠️ Limits
 
+- Row-level security keeps a buyer's departments only on products, order lines, orders and summaries. The supplier list, the calendar and the
+  seven order statuses are the same for every buyer; any number next to them is the buyer's own (`powerbi/02-model.md`, Security).
 - The suppliers are marketplace sellers that ship straight to customers; the hand-over deadline is the
   marketplace's shipping limit for each item.
 - The carrier's pick-up date is recorded per order, so in the 1.3% of orders with several suppliers each

@@ -1,16 +1,20 @@
 -- The scorecard's headline numbers, computed in SQL on the star schema with the client's rule values
 -- (star.client_setting). powerbi/06-checks.md lists the demo's numbers; the report must match both.
+-- Not run on the redesigned star schema yet (needs Docker); analysis/baseline.py runs the same rules on DuckDB.
 
 WITH line AS (
     SELECT f.*,
-           p.department,
-           delivered_date IS NOT NULL                                                          AS delivered,
-           delivered_date IS NOT NULL AND delivered_date <= due_date + c.on_time_grace_days    AS on_time,
-           delivered_date > due_date + c.on_time_grace_days                                    AS late,
-           handed_over IS NOT NULL                                                             AS handed,
-           handed_over > handover_due + make_interval(hours => c.handover_grace_hours)         AS late_handover
+           d.department, h.order_id, h.delivered_date, h.promised_date AS due_date,
+           h.delivered_date IS NOT NULL                                                        AS delivered,
+           h.delivered_date IS NOT NULL AND h.delivered_date <= h.promised_date + c.on_time_grace_days AS on_time,
+           h.delivered_date > h.promised_date + c.on_time_grace_days                           AS late,
+           h.handed_over IS NOT NULL                                                           AS handed,
+           h.handed_over > f.handover_due + make_interval(hours => c.handover_grace_hours)     AS late_handover
     FROM star.fact_order_line f
-    JOIN star.dim_product p USING (product_key)
+    JOIN star.order_header h     USING (order_key)
+    JOIN star.dim_product p      USING (product_key)
+    JOIN star.dim_category cat   USING (category_key)
+    JOIN star.dim_department d   USING (department_key)
     CROSS JOIN star.client_setting c
 )
 SELECT COALESCE(department, 'All departments')                                       AS department,
@@ -32,12 +36,13 @@ ORDER BY department NULLS FIRST;
 -- Watch list: suppliers with at least watch_list_min_lines delivered lines and a late rate at least
 -- watch_list_times_overall times the rate of all suppliers.
 WITH supplier AS (
-    SELECT supplier_key,
-           COUNT(*) FILTER (WHERE delivered_date IS NOT NULL)                   AS delivered_lines,
-           COUNT(*) FILTER (WHERE delivered_date > due_date + c.on_time_grace_days) AS late_lines
-    FROM star.fact_order_line
+    SELECT f.supplier_key,
+           COUNT(*) FILTER (WHERE h.delivered_date IS NOT NULL)                       AS delivered_lines,
+           COUNT(*) FILTER (WHERE h.delivered_date > h.promised_date + c.on_time_grace_days) AS late_lines
+    FROM star.fact_order_line f
+    JOIN star.order_header h USING (order_key)
     CROSS JOIN star.client_setting c
-    GROUP BY supplier_key
+    GROUP BY f.supplier_key
 ),
 overall AS (
     SELECT SUM(late_lines)::numeric / SUM(delivered_lines) AS late_rate FROM supplier

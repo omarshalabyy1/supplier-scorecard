@@ -5,3 +5,7 @@ __pycache__/
 data/input/*.csv
 !data/input/categories.csv
 !data/input/buyers.csv
+
+# Power BI Desktop caches (a saved PBIP cache is GB-sized)
+**/.pbi/cache.abf
+**/.pbi/localSettings.json

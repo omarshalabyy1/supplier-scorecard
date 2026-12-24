@@ -1,0 +1,8 @@
+role Buyer
+	modelPermission: read
+
+	tablePermission Department = Department[Department] IN CALCULATETABLE ( VALUES ( Buyer[Department] ), Buyer[Buyer Email] = USERPRINCIPALNAME () )
+
+	tablePermission 'Order Header' = 'Order Header'[Order Key] IN CALCULATETABLE ( VALUES ( 'Order Line'[Order Key] ), TREATAS ( CALCULATETABLE ( VALUES ( Buyer[Department] ), Buyer[Buyer Email] = USERPRINCIPALNAME () ), Department[Department] ) )
+
+	tablePermission 'Weekly Summary' = 'Weekly Summary'[Department] IN CALCULATETABLE ( VALUES ( Buyer[Department] ), Buyer[Buyer Email] = USERPRINCIPALNAME () )

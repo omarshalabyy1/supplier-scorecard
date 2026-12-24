@@ -1,20 +1,17 @@
 # 01 · Power Query
 
 Every query reads one table of the `star` schema in the local PostgreSQL. Nothing is cleaned in Power
-Query: `load.py` cleans and checks the data, so each query only picks its table and sets the column
-types. No column is renamed: the report uses the warehouse's names, so the SQL, the notebook and the
-report all say the same thing.
+Query: `load.py` cleans and checks the data, so each query only picks its table, gives its columns their
+report names (Title Case, the warehouse's snake_case names in `sql/02_star.sql`) and sets the column types.
 
-**Before you start** (steps 1 to 6 of `08-build-checklist.md`): `docker compose up -d`, `python load.py`,
-Ollama running on the CPU, `python summarize.py`. The database is then at `warehouse.host`:`warehouse.port`,
-database `warehouse.database`, user `warehouse.user` (all in `config/client.yaml`), password `DB_PASSWORD`
-(in `.env`). The M code below uses the demo's values (port 5435, `scorecard`); for a client, change
-the one line in `Warehouse`.
+The finished `SupplierScorecard.SemanticModel` already holds these queries as the table partitions; this file is the same M code
+for rebuilding by hand. **Before you start:** `docker compose up -d`, `python load.py`, Ollama running, `python summarize.py`.
+The database is at `warehouse.host`:`warehouse.port`, database `warehouse.database`, user `warehouse.user` (all in
+`config/client.yaml`), password `DB_PASSWORD` (in `.env`). The M code uses the demo's values (port 5435, `scorecard`).
 
 ## 1. Warehouse: the connection (staging, not loaded)
 
-1. **Home → Get data → Blank query.** In the Query settings pane on the right, rename it `Warehouse`.
-2. **Home → Advanced Editor**, select everything, paste, **Done**:
+**Home → Get data → Blank query**, rename it `Warehouse`, **Advanced Editor**, paste, **Done**:
 
 ```m
 let
@@ -23,219 +20,240 @@ in
     Source
 ```
 
-3. Power BI asks for credentials: choose **Database** on the left, user name `warehouse.user`, password
-   `DB_PASSWORD` (demo: `scorecard` and `scorecard`), level `127.0.0.1:5435`, **Connect**.
-4. If it says it cannot connect with an encrypted connection, choose **OK** to connect without
-   encryption. The database listens on this computer only.
-5. Right-click `Warehouse` in the Queries list → untick **Enable load**.
+Choose **Database** credentials (demo: `scorecard` and `scorecard`). Right-click `Warehouse` → untick **Enable load**.
+Every other query starts from `Warehouse`, so the server address lives in one place.
 
-Why a staging query: every other query starts from `Warehouse`, so the server address lives in one place.
+## 2. The 13 loaded queries
 
-Applied steps: `Source`.
+For each: **Home → New source → Blank query**, rename it to the heading, **Advanced Editor**, paste, **Done**.
+Applied steps: `Source` (pick the table), `Renamed`, `Typed`, and for `Weekly Summary` also `Kept` (drops `created_at`).
 
-## 2. The seven loaded queries
+### Order Line
 
-For each query: **Home → New source → Blank query**, rename it to the heading, **Advanced Editor**,
-paste, **Done**. Applied steps for each: `Source` (pick the table), `Typed` (set the types), and for
-`weekly_summary` also `Kept` (drop `created_at`).
-
-### fact_order_line
-
-One row per order line: 112,650 rows.
+Fact. One row per order line: one item of one order from one supplier, with the supplier's hand-over deadline. The status and the dates of the order are in Order Header. 112,650 rows.
 
 ```m
 let
     Source = Warehouse{[Schema = "star", Item = "fact_order_line"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"order_id", type text},
-        {"order_item_id", Int64.Type},
-        {"supplier_key", Int64.Type},
-        {"product_key", Int64.Type},
-        {"order_status", type text},
-        {"purchase_date", type date},
-        {"handover_due", type datetime},
-        {"handed_over", type datetime},
-        {"due_date", type date},
-        {"delivered_date", type date}
+    Renamed = Table.RenameColumns(Source, {{"order_key", "Order Key"}, {"line_number", "Line Number"}, {"supplier_key", "Supplier Key"}, {"product_key", "Product Key"}, {"handover_due", "Hand-over Due"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Order Key", Int64.Type},
+        {"Line Number", Int64.Type},
+        {"Supplier Key", Int64.Type},
+        {"Product Key", Int64.Type},
+        {"Hand-over Due", type datetime}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning |
-|---|---|---|
-| `order_id` | Text | the order |
-| `order_item_id` | Whole number | the line number inside the order |
-| `supplier_key` | Whole number | key to `dim_supplier` |
-| `product_key` | Whole number | key to `dim_product` |
-| `order_status` | Text | the order's last status (delivered, shipped, canceled, ...) |
-| `purchase_date` | Date | when the customer ordered |
-| `handover_due` | Date/Time | the supplier's deadline to hand the item to the carrier |
-| `handed_over` | Date/Time | when the carrier got it (empty if never) |
-| `due_date` | Date | the delivery date promised to the customer |
-| `delivered_date` | Date | when the customer got it (empty if never) |
+### Order Header
 
-### dim_supplier
-
-One row per supplier: 3,095 rows.
+Header. One row per order that has at least one line: its status and the dates of the order, the promise to the customer and the delivery. The scorecard judges every line of an order by these dates. 98,666 rows.
 
 ```m
 let
-    Source = Warehouse{[Schema = "star", Item = "dim_supplier"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"supplier_key", Int64.Type},
-        {"supplier", type text},
-        {"seller_id", type text},
-        {"city", type text},
-        {"state", type text}
+    Source = Warehouse{[Schema = "star", Item = "order_header"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"order_key", "Order Key"}, {"order_id", "Order ID"}, {"order_status_key", "Order Status Key"}, {"order_date", "Order Date"}, {"promised_date", "Promised Date"}, {"delivered_date", "Delivered Date"}, {"handed_over", "Handed Over"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Order Key", Int64.Type},
+        {"Order ID", type text},
+        {"Order Status Key", Int64.Type},
+        {"Order Date", type date},
+        {"Promised Date", type date},
+        {"Delivered Date", type date},
+        {"Handed Over", type datetime}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning |
-|---|---|---|
-| `supplier_key` | Whole number | key |
-| `supplier` | Text | short code, S0001 to S3095 (the sellers have no names) |
-| `seller_id` | Text | the source's id, kept for tracing |
-| `city`, `state` | Text | where the supplier ships from |
+### Order Status
 
-### dim_product
-
-One row per product: 32,951 rows.
+Dimension. One row per order status in use (delivered, shipped, canceled ...). 7 rows.
 
 ```m
 let
-    Source = Warehouse{[Schema = "star", Item = "dim_product"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"product_key", Int64.Type},
-        {"product_id", type text},
-        {"category", type text},
-        {"department", type text}
+    Source = Warehouse{[Schema = "star", Item = "dim_order_status"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"order_status_key", "Order Status Key"}, {"status", "Status"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Order Status Key", Int64.Type},
+        {"Status", type text}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning |
-|---|---|---|
-| `product_key` | Whole number | key |
-| `product_id` | Text | the source's id, kept for tracing |
-| `category` | Text | product category (73, in English) |
-| `department` | Text | the buying department (10), from `inputs.categories` |
+### Date
 
-### dim_date
-
-One row per day from 30 Sep 2016 to 12 Nov 2018 (every promised delivery date): 774 rows. Built in SQL (`sql/02_star.sql`), so Power
-BI needs no date table of its own.
+Dimension, the one calendar. One row per day from the first order to the last promised or delivered day, no gaps. Order Header joins it three times: promised date (active), order date and delivery date (inactive, used by USERELATIONSHIP measures). 782 rows.
 
 ```m
 let
     Source = Warehouse{[Schema = "star", Item = "dim_date"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"date", type date},
-        {"year", Int64.Type},
-        {"month", type text},
-        {"month_sort", Int64.Type},
-        {"week_start", type date}
+    Renamed = Table.RenameColumns(Source, {{"date", "Date"}, {"year", "Year"}, {"month", "Month"}, {"month_sort", "Month Sort"}, {"week_start", "Week Start"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Date", type date},
+        {"Year", Int64.Type},
+        {"Month", type text},
+        {"Month Sort", Int64.Type},
+        {"Week Start", type date}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning |
-|---|---|---|
-| `date` | Date | the day (key) |
-| `year` | Whole number | 2016 to 2018 |
-| `month` | Text | "Mar 2018" |
-| `month_sort` | Whole number | 201803, to sort `month` |
-| `week_start` | Date | the Monday of the week |
+### Supplier
 
-### buyer
+Dimension. One row per supplier (a marketplace seller). Sellers have no names, so each has a short code. 3,095 rows.
 
-One row per buyer: 10 rows. Read only by row-level security.
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_supplier"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"supplier_key", "Supplier Key"}, {"supplier", "Supplier"}, {"seller_id", "Seller ID"}, {"city_key", "City Key"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Supplier Key", Int64.Type},
+        {"Supplier", type text},
+        {"Seller ID", type text},
+        {"City Key", Int64.Type}
+    })
+in
+    Typed
+```
+
+### Supplier City
+
+Dimension. One row per city and state of the suppliers. The same city name in two states is two rows. 636 rows.
+
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_supplier_city"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"city_key", "City Key"}, {"city", "City"}, {"state_key", "State Key"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"City Key", Int64.Type},
+        {"City", type text},
+        {"State Key", Int64.Type}
+    })
+in
+    Typed
+```
+
+### Supplier State
+
+Dimension. One row per Brazilian state of the suppliers. The sellers file has no region, so the chain stops here. 23 rows.
+
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_supplier_state"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"state_key", "State Key"}, {"state", "State"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"State Key", Int64.Type},
+        {"State", type text}
+    })
+in
+    Typed
+```
+
+### Product
+
+Dimension. One row per product; its category and department are in Category and Department. 32,951 rows.
+
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_product"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"product_key", "Product Key"}, {"product_id", "Product ID"}, {"category_key", "Category Key"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Product Key", Int64.Type},
+        {"Product ID", type text},
+        {"Category Key", Int64.Type}
+    })
+in
+    Typed
+```
+
+### Category
+
+Dimension. One row per product category, plus Unknown for the products with no category. 74 rows.
+
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_category"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"category_key", "Category Key"}, {"category", "Category"}, {"department_key", "Department Key"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Category Key", Int64.Type},
+        {"Category", type text},
+        {"Department Key", Int64.Type}
+    })
+in
+    Typed
+```
+
+### Department
+
+Dimension. One row per department that buys a group of categories. Row-level security filters this table. 10 rows.
+
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "dim_department"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"department_key", "Department Key"}, {"department", "Department"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Department Key", Int64.Type},
+        {"Department", type text}
+    })
+in
+    Typed
+```
+
+### Buyer
+
+Security table, no relationship on purpose. One row per buyer: the sign-in and the department they own. Only the Buyer role reads it. 10 rows.
 
 ```m
 let
     Source = Warehouse{[Schema = "star", Item = "buyer"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"buyer_email", type text},
-        {"department", type text}
+    Renamed = Table.RenameColumns(Source, {{"buyer_email", "Buyer Email"}, {"department", "Department"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Buyer Email", type text},
+        {"Department", type text}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning |
-|---|---|---|
-| `buyer_email` | Text | the buyer's sign-in |
-| `department` | Text | the department the buyer owns |
+### Client Setting
 
-### weekly_summary
-
-One row per department per summarised week: 11 rows after `summarize.py` (demo week 27 Aug 2018).
-
-```m
-let
-    Source = Warehouse{[Schema = "star", Item = "weekly_summary"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"week_start", type date},
-        {"department", type text},
-        {"summary", type text}
-    }),
-    Kept = Table.SelectColumns(Typed, {"week_start", "department", "summary"})
-in
-    Kept
-```
-
-| Column | Type | Meaning |
-|---|---|---|
-| `week_start` | Date | the Monday of the summarised week |
-| `department` | Text | a department, or "All departments" |
-| `summary` | Text | two or three sentences written by the local model and checked |
-
-### client_setting
-
-One row: the client's rule values from `rules` in `config/client.yaml`, written by `load.py`. The DAX
-reads its thresholds from here, so a new client changes the yaml, not the measures.
+Parameter table, no relationship on purpose. One row with the client's rule values from config/client.yaml. The DAX reads them, so no measure holds a client's number. 1 rows.
 
 ```m
 let
     Source = Warehouse{[Schema = "star", Item = "client_setting"]}[Data],
-    Typed = Table.TransformColumnTypes(Source, {
-        {"on_time_grace_days", Int64.Type},
-        {"handover_grace_hours", Int64.Type},
-        {"watch_list_min_lines", Int64.Type},
-        {"watch_list_times_overall", type number}
+    Renamed = Table.RenameColumns(Source, {{"on_time_grace_days", "On Time Grace Days"}, {"handover_grace_hours", "Handover Grace Hours"}, {"watch_list_min_lines", "Watch List Min Lines"}, {"watch_list_times_overall", "Watch List Times Overall"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"On Time Grace Days", Int64.Type},
+        {"Handover Grace Hours", Int64.Type},
+        {"Watch List Min Lines", Int64.Type},
+        {"Watch List Times Overall", type number}
     })
 in
     Typed
 ```
 
-| Column | Type | Meaning (demo value) |
-|---|---|---|
-| `on_time_grace_days` | Whole number | days after the promised date that still count as on time (0) |
-| `handover_grace_hours` | Whole number | hours after the supplier's deadline that still count as an on-time hand-over (0) |
-| `watch_list_min_lines` | Whole number | delivered lines a supplier needs to be judged (30) |
-| `watch_list_times_overall` | Decimal number | how many times the overall late rate puts a supplier on the watch list (2) |
+### Weekly Summary
 
-## 3. The measures table
+Summary table, no relationship on purpose. One short written summary per department per week, written by summarize.py. Only its own security rule filters it.
 
-**Home → Enter data.** Name the table `_Measures`, leave the one column as it is, **Load**. The
-measures from `03-measures.dax` go in this table; once the first measure is in, delete `Column1`.
+```m
+let
+    Source = Warehouse{[Schema = "star", Item = "weekly_summary"]}[Data],
+    Renamed = Table.RenameColumns(Source, {{"week_start", "Week Start"}, {"department", "Department"}, {"summary", "Summary"}}),
+    Typed = Table.TransformColumnTypes(Renamed, {
+        {"Week Start", type date},
+        {"Department", type text},
+        {"Summary", type text}
+    }),
+    Kept = Table.SelectColumns(Typed, {"Week Start", "Department", "Summary"})
+in
+    Kept
+```
 
-## What loads
-
-| Query | Enable load | Rows |
-|---|---|---|
-| `Warehouse` | Off (staging) | |
-| `fact_order_line` | On | 112,650 |
-| `dim_supplier` | On | 3,095 |
-| `dim_product` | On | 32,951 |
-| `dim_date` | On | 774 |
-| `buyer` | On (hidden in the model) | 10 |
-| `weekly_summary` | On | 11 |
-| `client_setting` | On (hidden in the model) | 1 |
-| `_Measures` | On (measures only) | |
-
-**Home → Close & Apply.**
+`_Measures` is a one-column placeholder table (`#table(type table [Measures = text], {})`), hidden; it only holds the measures.

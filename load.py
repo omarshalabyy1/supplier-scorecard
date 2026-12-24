@@ -53,7 +53,8 @@ with psycopg.connect(cfg["db_url"]) as conn:
     for key, value in cfg["rules"].items():
         conn.execute("SELECT set_config(%s, %s, false)", [f"client.{key}", str(value)])
     conn.execute(sql("02_star.sql"))
-    for table in ["dim_supplier", "dim_product", "dim_date", "fact_order_line", "buyer"]:
+    for table in ["fact_order_line", "order_header", "dim_order_status", "dim_date", "dim_supplier", "dim_supplier_city",
+                  "dim_supplier_state", "dim_product", "dim_category", "dim_department", "buyer"]:
         print(f"star.{table:21} {conn.execute(f'SELECT COUNT(*) FROM star.{table}').fetchone()[0]:>8,} rows")
 
     failed = [f"{rule} ({bad:,} rows)" for rule, bad in conn.execute(sql("03_checks.sql")) if bad]

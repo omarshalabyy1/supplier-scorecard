@@ -1,0 +1,136 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "pg02Suppliers",
+  "displayName": "Suppliers",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "visualInteractions": [
+    {
+      "source": "tb_suppliers",
+      "target": "sl_department",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_suppliers",
+      "target": "sl_promised_date",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_suppliers",
+      "target": "kpi_watch_list",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_suppliers",
+      "target": "kpi_share_delivered",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_suppliers",
+      "target": "kpi_share_late",
+      "type": "NoFilter"
+    },
+    {
+      "source": "tb_suppliers",
+      "target": "kpi_threshold",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "sl_department",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "sl_promised_date",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "kpi_watch_list",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "kpi_share_delivered",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "kpi_share_late",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ch_volume_vs_late_rate",
+      "target": "kpi_threshold",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'bg_pg02Suppliers.png'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "bg_pg02Suppliers.png"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fit'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#E9EDF5'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

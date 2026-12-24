@@ -1,0 +1,37 @@
+/// Dimension. One row per Brazilian state of the suppliers. The sellers file has no region, so the chain stops here.
+table 'Supplier State'
+	lineageTag: 4fc1bf75-0136-5792-9530-030593cf93bd
+
+	/// Key of the state, numbered alphabetically.
+	column 'State Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 2900efd0-11ba-56a3-b086-842005574907
+		summarizeBy: none
+		sourceColumn: State Key
+
+		annotation SummarizationSetBy = User
+
+	/// Two-letter state code of the supplier.
+	column State
+		dataType: string
+		lineageTag: ea296de1-4353-55da-a2e5-89c261f423a5
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = User
+
+	partition 'Supplier State' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_supplier_state"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"state_key", "State Key"}, {"state", "State"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"State Key", Int64.Type},
+					{"State", type text}
+				    })
+				in
+				    Typed

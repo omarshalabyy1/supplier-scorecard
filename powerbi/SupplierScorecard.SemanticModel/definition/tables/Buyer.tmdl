@@ -1,0 +1,35 @@
+/// Security table, no relationship on purpose. One row per buyer: the sign-in and the department they own. Only the Buyer role reads it.
+table Buyer
+	lineageTag: 9d00e128-b313-5847-86e7-d8c53da964fb
+	isHidden
+
+	/// The buyer's sign-in (user principal name).
+	column 'Buyer Email'
+		dataType: string
+		lineageTag: 74d85801-e14c-56ce-b50c-0d59a83721d4
+		summarizeBy: none
+		sourceColumn: Buyer Email
+
+		annotation SummarizationSetBy = User
+
+	/// The department this buyer sees.
+	column Department
+		dataType: string
+		lineageTag: 18358c52-d98a-5502-a8a6-040642122ebe
+		summarizeBy: none
+		sourceColumn: Department
+
+		annotation SummarizationSetBy = User
+
+	partition Buyer = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "buyer"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"buyer_email", "Buyer Email"}, {"department", "Department"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Buyer Email", type text},
+					{"Department", type text}
+				    })
+				in
+				    Typed

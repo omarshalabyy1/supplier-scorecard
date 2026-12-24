@@ -1,0 +1,60 @@
+/// Dimension. One row per supplier (a marketplace seller). Sellers have no names, so each has a short code.
+table Supplier
+	lineageTag: 11c65e58-76e8-5904-acea-8dbc45496afb
+
+	/// Key of the supplier. Joins Order Line.
+	column 'Supplier Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 589b75a1-5323-55ea-a581-03a8a2dc1363
+		summarizeBy: none
+		sourceColumn: Supplier Key
+
+		annotation SummarizationSetBy = User
+
+	/// Short code of the supplier, S0001 and up in order of the seller id.
+	column Supplier
+		dataType: string
+		lineageTag: 8b814c82-726a-5ed6-9f13-a42ad6cf410d
+		summarizeBy: none
+		sourceColumn: Supplier
+
+		annotation SummarizationSetBy = User
+
+	/// The seller id from the source system.
+	column 'Seller ID'
+		dataType: string
+		isHidden
+		lineageTag: e455becf-ed44-5543-9ed8-fdb96d462c08
+		summarizeBy: none
+		sourceColumn: Seller ID
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the supplier's city. Joins Supplier City.
+	column 'City Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ff2fc690-a82c-5a24-892c-555b11bab13a
+		summarizeBy: none
+		sourceColumn: City Key
+
+		annotation SummarizationSetBy = User
+
+	partition Supplier = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "dim_supplier"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"supplier_key", "Supplier Key"}, {"supplier", "Supplier"}, {"seller_id", "Seller ID"}, {"city_key", "City Key"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Supplier Key", Int64.Type},
+					{"Supplier", type text},
+					{"Seller ID", type text},
+					{"City Key", Int64.Type}
+				    })
+				in
+				    Typed

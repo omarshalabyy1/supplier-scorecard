@@ -1,32 +1,18 @@
-// Supplier scorecard: every rule and measure, in the order to paste them.
-// The client's thresholds come from the one-row client_setting table (rules in config/client.yaml).
-// Calculated columns go on fact_order_line (Table tools -> New column).
-// Measures go on _Measures (Home -> New measure). Set the format string and display folder shown above each one.
+// Supplier scorecard: every rule and measure, as in the semantic model (SupplierScorecard.SemanticModel/definition/tables).
+// The client's thresholds come from the one-row Client Setting table (rules in config/client.yaml).
+// Calculated columns go on their table (Table tools -> New column). Measures go on _Measures (Home -> New measure).
+// Set the format string and display folder shown above each measure.
 
 
 // ======================================================================
-// Calculated columns on fact_order_line: the rules, written once
+// Calculated columns: the rules, written once
 // ======================================================================
 
-// Delivery: "On time" if the customer got it on or before the promised date plus the grace days,
-// "Late" if after, "Not delivered" if it never arrived. In full = delivered.
-Delivery =
-VAR _Delivered = fact_order_line[delivered_date]
-VAR _Promised = fact_order_line[due_date]
-VAR _GraceDays = MAX ( client_setting[on_time_grace_days] )
-RETURN
-    SWITCH (
-        TRUE (),
-        ISBLANK ( _Delivered ), "Not delivered",
-        _Delivered <= _Promised + _GraceDays, "On time",
-        "Late"
-    )
-
-// Handover: did the supplier hand the item to the carrier by its own deadline plus the grace hours?
+// Order Line[Handover]: Did the supplier hand the item to the carrier by its own deadline plus the grace hours? "On-time hand-over", "Late hand-over", or "Not handed over" if the carrier never got it.
 Handover =
-VAR _HandedOver = fact_order_line[handed_over]
-VAR _Deadline = fact_order_line[handover_due]
-VAR _GraceHours = MAX ( client_setting[handover_grace_hours] )
+VAR _HandedOver = RELATED ( 'Order Header'[Handed Over] )
+VAR _Deadline = 'Order Line'[Hand-over Due]
+VAR _GraceHours = MAX ( 'Client Setting'[Handover Grace Hours] )
 RETURN
     SWITCH (
         TRUE (),
@@ -35,111 +21,143 @@ RETURN
         "Late hand-over"
     )
 
+// Order Header[Delivery]: "On time" if the customer got the order on or before the promised date plus the grace days, "Late" if after, "Not delivered" if it never arrived. In full means delivered.
+Delivery =
+VAR _Delivered = 'Order Header'[Delivered Date]
+VAR _Promised = 'Order Header'[Promised Date]
+VAR _GraceDays = MAX ( 'Client Setting'[On Time Grace Days] )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _Delivered ), "Not delivered",
+        _Delivered <= _Promised + _GraceDays, "On time",
+        "Late"
+    )
 
-// ======================================================================
-// Page 1 Scorecard · display folder "Scorecard"
-// ======================================================================
-
-// Order Lines: every order line in the current filter. Format: #,0
-Order Lines =
-COUNTROWS ( fact_order_line )
-
-// Orders: distinct orders. Format: #,0
-Orders =
-DISTINCTCOUNT ( fact_order_line[order_id] )
-
-// Delivered Lines: lines the customer received, on time or late (in full). Format: #,0
-Delivered Lines =
-CALCULATE ( [Order Lines], KEEPFILTERS ( fact_order_line[Delivery] <> "Not delivered" ) )
-
-// On-Time Lines: lines delivered on or before the promised date. Format: #,0
-On-Time Lines =
-CALCULATE ( [Order Lines], KEEPFILTERS ( fact_order_line[Delivery] = "On time" ) )
-
-// Late Lines: lines delivered after the promised date. Format: #,0
-Late Lines =
-CALCULATE ( [Order Lines], KEEPFILTERS ( fact_order_line[Delivery] = "Late" ) )
-
-// OTIF %: on time and in full, out of every order line. Format: 0.0%
-OTIF % =
-DIVIDE ( [On-Time Lines], [Order Lines] )
-
-// Fill Rate %: delivered lines out of every order line. Format: 0.0%
-Fill Rate % =
-DIVIDE ( [Delivered Lines], [Order Lines] )
-
-// Late Rate %: late lines out of delivered lines. Format: 0.0%
-Late Rate % =
-DIVIDE ( [Late Lines], [Delivered Lines] )
-
-// Avg Days Late: average days between the promised date and the delivery, late lines only. Format: 0.0
-Avg Days Late =
-CALCULATE (
-    AVERAGEX ( fact_order_line, INT ( fact_order_line[delivered_date] - fact_order_line[due_date] ) ),
-    KEEPFILTERS ( fact_order_line[Delivery] = "Late" )
+// Order Header[Days Late]: Days between the promised date and the delivery (negative if early); blank if the order never arrived. The average days late reads it.
+Days Late =
+IF (
+    NOT ISBLANK ( 'Order Header'[Delivered Date] ),
+    INT ( 'Order Header'[Delivered Date] - 'Order Header'[Promised Date] )
 )
 
 
 // ======================================================================
-// Page 2 Suppliers · display folder "Suppliers"
+// Display folder "Scorecard"
 // ======================================================================
 
-// Share of Late Deliveries %: this supplier's late lines out of all suppliers' late lines. Format: 0.0%
+// Order Lines: Every order line in the current filter. Format: #,0
+Order Lines =
+COUNTROWS ( 'Order Line' )
+
+// Orders: Distinct orders. Format: #,0
+Orders =
+DISTINCTCOUNT ( 'Order Line'[Order Key] )
+
+// Delivered Lines: Lines the customer received, on time or late (in full). Format: #,0
+Delivered Lines =
+CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] <> "Not delivered" ) )
+
+// On-Time Lines: Lines delivered on or before the promised date. Format: #,0
+On-Time Lines =
+CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "On time" ) )
+
+// Late Lines: Lines delivered after the promised date. Format: #,0
+Late Lines =
+CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "Late" ) )
+
+// OTIF %: On time and in full, out of every order line. Format: 0.0%
+OTIF % =
+DIVIDE ( [On-Time Lines], [Order Lines] )
+
+// Fill Rate %: Delivered lines out of every order line. Format: 0.0%
+Fill Rate % =
+DIVIDE ( [Delivered Lines], [Order Lines] )
+
+// Late Rate %: Late lines out of delivered lines. Format: 0.0%
+Late Rate % =
+DIVIDE ( [Late Lines], [Delivered Lines] )
+
+// Avg Days Late: Average days between the promised date and the delivery, late lines only. Format: 0.0
+Avg Days Late =
+CALCULATE (
+    AVERAGEX ( 'Order Line', RELATED ( 'Order Header'[Days Late] ) ),
+    KEEPFILTERS ( 'Order Header'[Delivery] = "Late" )
+)
+
+
+// ======================================================================
+// Display folder "Suppliers"
+// ======================================================================
+
+// Share of Late Deliveries %: This supplier's late lines out of all suppliers' late lines. Format: 0.0%
 Share of Late Deliveries % =
-DIVIDE ( [Late Lines], CALCULATE ( [Late Lines], REMOVEFILTERS ( dim_supplier ) ) )
+DIVIDE ( [Late Lines], CALCULATE ( [Late Lines], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) ) )
 
-// Watch List Threshold %: watch_list_times_overall times the late rate of all suppliers in the current filter. Format: 0.0%
+// Watch List Threshold %: Watch_list_times_overall times the late rate of all suppliers in the current filter. Format: 0.0%
 Watch List Threshold % =
-VAR _Times = MAX ( client_setting[watch_list_times_overall] )
+VAR _Times = MAX ( 'Client Setting'[Watch List Times Overall] )
 RETURN
-    _Times * CALCULATE ( [Late Rate %], REMOVEFILTERS ( dim_supplier ) )
+    _Times * CALCULATE ( [Late Rate %], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) )
 
-// On Watch List: 1 for a supplier with at least watch_list_min_lines delivered lines and a late rate at or above
-// the threshold, else 0; blank outside a single supplier. Format: 0
+// On Watch List: 1 for a supplier with at least watch_list_min_lines delivered lines and a late rate at or above the threshold, else 0; blank outside a single supplier. Format: 0
 On Watch List =
-VAR _EnoughLines = [Delivered Lines] >= MAX ( client_setting[watch_list_min_lines] )
+VAR _EnoughLines = [Delivered Lines] >= MAX ( 'Client Setting'[Watch List Min Lines] )
 VAR _TooLate = [Late Rate %] >= [Watch List Threshold %]
 RETURN
-    IF ( HASONEVALUE ( dim_supplier[supplier_key] ), INT ( _EnoughLines && _TooLate ) )
+    IF ( HASONEVALUE ( 'Supplier'[Supplier Key] ), INT ( _EnoughLines && _TooLate ) )
 
-// Watch List Suppliers: how many suppliers are on the watch list. Format: #,0
+// Watch List Suppliers: How many suppliers are on the watch list. Format: #,0
 Watch List Suppliers =
-VAR _Watched = FILTER ( VALUES ( dim_supplier[supplier_key] ), [On Watch List] = 1 )
+VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
 RETURN
     COUNTROWS ( _Watched ) + 0
 
-// Watch List Share of Delivered %: watch-list suppliers' delivered lines out of all delivered lines. Format: 0.0%
+// Watch List Share of Delivered %: Watch-list suppliers' delivered lines out of all delivered lines. Format: 0.0%
 Watch List Share of Delivered % =
-VAR _Watched = FILTER ( VALUES ( dim_supplier[supplier_key] ), [On Watch List] = 1 )
+VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
 RETURN
     DIVIDE ( SUMX ( _Watched, [Delivered Lines] ), [Delivered Lines] )
 
-// Watch List Share of Late %: watch-list suppliers' late lines out of all late lines. Format: 0.0%
+// Watch List Share of Late %: Watch-list suppliers' late lines out of all late lines. Format: 0.0%
 Watch List Share of Late % =
-VAR _Watched = FILTER ( VALUES ( dim_supplier[supplier_key] ), [On Watch List] = 1 )
+VAR _Watched = FILTER ( VALUES ( 'Supplier'[Supplier Key] ), [On Watch List] = 1 )
 RETURN
     DIVIDE ( SUMX ( _Watched, [Late Lines] ), [Late Lines] )
 
 
 // ======================================================================
-// Page 3 Why late · display folder "Hand-over"
+// Display folder "Hand-over"
 // ======================================================================
 
-// Handed Over Lines: lines the carrier received. Format: #,0
+// Handed Over Lines: Lines the carrier received. Format: #,0
 Handed Over Lines =
-CALCULATE ( [Order Lines], KEEPFILTERS ( fact_order_line[Handover] <> "Not handed over" ) )
+CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Handover] <> "Not handed over" ) )
 
-// Late Hand-over Lines: lines the supplier handed to the carrier after its deadline. Format: #,0
+// Late Hand-over Lines: Lines the supplier handed to the carrier after its deadline. Format: #,0
 Late Hand-over Lines =
-CALCULATE ( [Order Lines], KEEPFILTERS ( fact_order_line[Handover] = "Late hand-over" ) )
+CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Handover] = "Late hand-over" ) )
 
-// Late Hand-over Rate %: late hand-overs out of all hand-overs. Format: 0.0%
+// Late Hand-over Rate %: Late hand-overs out of all hand-overs. Format: 0.0%
 Late Hand-over Rate % =
 DIVIDE ( [Late Hand-over Lines], [Handed Over Lines] )
 
-// Late After Late Hand-over %: the share of late deliveries that started with a late hand-over by the supplier. Format: 0.0%
+// Late After Late Hand-over %: The share of late deliveries that started with a late hand-over by the supplier. Format: 0.0%
 Late After Late Hand-over % =
 DIVIDE (
-    CALCULATE ( [Late Lines], KEEPFILTERS ( fact_order_line[Handover] = "Late hand-over" ) ),
+    CALCULATE ( [Late Lines], KEEPFILTERS ( 'Order Line'[Handover] = "Late hand-over" ) ),
     [Late Lines]
 )
+
+
+// ======================================================================
+// Display folder "Date roles"
+// ======================================================================
+
+// Lines Ordered: Order lines counted on the day the customer ordered (the inactive order-date role of Date). By month it shows the demand the later deliveries answer. Format: #,0
+Lines Ordered =
+CALCULATE ( [Order Lines], USERELATIONSHIP ( 'Order Header'[Order Date], 'Date'[Date] ) )
+
+// Lines Received: Delivered lines counted on the day the customer got them (the inactive delivery-date role of Date). An order that never arrived is on no day. Format: #,0
+Lines Received =
+CALCULATE ( [Delivered Lines], USERELATIONSHIP ( 'Order Header'[Delivered Date], 'Date'[Date] ) )

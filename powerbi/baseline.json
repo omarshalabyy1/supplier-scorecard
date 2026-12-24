@@ -1,0 +1,547 @@
+{
+  "overall": {
+    "orders": 98666,
+    "order_lines": 112650,
+    "delivered_lines": 110196,
+    "on_time_lines": 102931,
+    "late_lines": 7265,
+    "otif_pct": 91.37,
+    "fill_rate_pct": 97.82,
+    "late_rate_pct": 6.59,
+    "avg_days_late": 10.49,
+    "handed_lines": 111456,
+    "late_handover_lines": 10423,
+    "late_handover_rate_pct": 9.35,
+    "late_after_late_handover_pct": 29.02
+  },
+  "suppliers_with_a_delivered_line": 2970,
+  "watch_list": {
+    "threshold_pct": 13.19,
+    "suppliers": 61,
+    "share_of_delivered_pct": 4.44,
+    "share_of_late_pct": 12.04,
+    "late_rate_pct": 17.88
+  },
+  "late_rate_after_late_handover_pct": 20.52,
+  "late_rate_after_on_time_handover_pct": 5.16,
+  "by_department": {
+    "Books, Media & Stationery": {
+      "orders": 3872,
+      "order_lines": 4193,
+      "delivered_lines": 4086,
+      "on_time_lines": 3809,
+      "late_lines": 277,
+      "otif_pct": 90.84,
+      "fill_rate_pct": 97.45,
+      "late_rate_pct": 6.78,
+      "avg_days_late": 10.75,
+      "handed_lines": 4131,
+      "late_handover_lines": 405,
+      "late_handover_rate_pct": 9.8,
+      "late_after_late_handover_pct": 31.77,
+      "watch_list_suppliers": 2
+    },
+    "Electronics": {
+      "orders": 15383,
+      "order_lines": 17271,
+      "delivered_lines": 16868,
+      "on_time_lines": 15722,
+      "late_lines": 1146,
+      "otif_pct": 91.03,
+      "fill_rate_pct": 97.67,
+      "late_rate_pct": 6.79,
+      "avg_days_late": 9.77,
+      "handed_lines": 17053,
+      "late_handover_lines": 1725,
+      "late_handover_rate_pct": 10.12,
+      "late_after_late_handover_pct": 31.15,
+      "watch_list_suppliers": 7
+    },
+    "Food, Drink & Pets": {
+      "orders": 2683,
+      "order_lines": 3114,
+      "delivered_lines": 3053,
+      "on_time_lines": 2896,
+      "late_lines": 157,
+      "otif_pct": 93.0,
+      "fill_rate_pct": 98.04,
+      "late_rate_pct": 5.14,
+      "avg_days_late": 10.21,
+      "handed_lines": 3086,
+      "late_handover_lines": 306,
+      "late_handover_rate_pct": 9.92,
+      "late_after_late_handover_pct": 36.31,
+      "watch_list_suppliers": 3
+    },
+    "Health & Beauty": {
+      "orders": 12013,
+      "order_lines": 13128,
+      "delivered_lines": 12846,
+      "on_time_lines": 11912,
+      "late_lines": 934,
+      "otif_pct": 90.74,
+      "fill_rate_pct": 97.85,
+      "late_rate_pct": 7.27,
+      "avg_days_late": 9.98,
+      "handed_lines": 13015,
+      "late_handover_lines": 1099,
+      "late_handover_rate_pct": 8.44,
+      "late_after_late_handover_pct": 29.76,
+      "watch_list_suppliers": 7
+    },
+    "Home & Furniture": {
+      "orders": 18221,
+      "order_lines": 22535,
+      "delivered_lines": 22149,
+      "on_time_lines": 20569,
+      "late_lines": 1580,
+      "otif_pct": 91.28,
+      "fill_rate_pct": 98.29,
+      "late_rate_pct": 7.13,
+      "avg_days_late": 10.87,
+      "handed_lines": 22384,
+      "late_handover_lines": 2535,
+      "late_handover_rate_pct": 11.33,
+      "late_after_late_handover_pct": 32.15,
+      "watch_list_suppliers": 10
+    },
+    "Kitchen & Appliances": {
+      "orders": 7866,
+      "order_lines": 9054,
+      "delivered_lines": 8828,
+      "on_time_lines": 8394,
+      "late_lines": 434,
+      "otif_pct": 92.71,
+      "fill_rate_pct": 97.5,
+      "late_rate_pct": 4.92,
+      "avg_days_late": 10.61,
+      "handed_lines": 8936,
+      "late_handover_lines": 841,
+      "late_handover_rate_pct": 9.41,
+      "late_after_late_handover_pct": 32.72,
+      "watch_list_suppliers": 7
+    },
+    "Other": {
+      "orders": 1731,
+      "order_lines": 1914,
+      "delivered_lines": 1842,
+      "on_time_lines": 1716,
+      "late_lines": 126,
+      "otif_pct": 89.66,
+      "fill_rate_pct": 96.24,
+      "late_rate_pct": 6.84,
+      "avg_days_late": 11.01,
+      "handed_lines": 1873,
+      "late_handover_lines": 255,
+      "late_handover_rate_pct": 13.61,
+      "late_after_late_handover_pct": 42.86,
+      "watch_list_suppliers": 1
+    },
+    "Sports & Fashion": {
+      "orders": 16780,
+      "order_lines": 18366,
+      "delivered_lines": 17941,
+      "on_time_lines": 16803,
+      "late_lines": 1138,
+      "otif_pct": 91.49,
+      "fill_rate_pct": 97.69,
+      "late_rate_pct": 6.34,
+      "avg_days_late": 10.14,
+      "handed_lines": 18168,
+      "late_handover_lines": 1329,
+      "late_handover_rate_pct": 7.32,
+      "late_after_late_handover_pct": 20.04,
+      "watch_list_suppliers": 9
+    },
+    "Tools, Garden & Auto": {
+      "orders": 9890,
+      "order_lines": 11635,
+      "delivered_lines": 11407,
+      "on_time_lines": 10665,
+      "late_lines": 742,
+      "otif_pct": 91.66,
+      "fill_rate_pct": 98.04,
+      "late_rate_pct": 6.5,
+      "avg_days_late": 11.15,
+      "handed_lines": 11515,
+      "late_handover_lines": 940,
+      "late_handover_rate_pct": 8.16,
+      "late_after_late_handover_pct": 23.58,
+      "watch_list_suppliers": 4
+    },
+    "Toys, Baby & Gifts": {
+      "orders": 10777,
+      "order_lines": 11440,
+      "delivered_lines": 11176,
+      "on_time_lines": 10445,
+      "late_lines": 731,
+      "otif_pct": 91.3,
+      "fill_rate_pct": 97.69,
+      "late_rate_pct": 6.54,
+      "avg_days_late": 11.12,
+      "handed_lines": 11295,
+      "late_handover_lines": 988,
+      "late_handover_rate_pct": 8.75,
+      "late_after_late_handover_pct": 30.23,
+      "watch_list_suppliers": 10
+    }
+  },
+  "by_state": {
+    "AC": {
+      "order_lines": 1,
+      "delivered_lines": 0,
+      "late_lines": 0,
+      "late_rate_pct": null,
+      "share_of_late_pct": 0.0
+    },
+    "AM": {
+      "order_lines": 3,
+      "delivered_lines": 3,
+      "late_lines": 1,
+      "late_rate_pct": 33.33,
+      "share_of_late_pct": 0.01
+    },
+    "BA": {
+      "order_lines": 643,
+      "delivered_lines": 624,
+      "late_lines": 28,
+      "late_rate_pct": 4.49,
+      "share_of_late_pct": 0.39
+    },
+    "CE": {
+      "order_lines": 94,
+      "delivered_lines": 90,
+      "late_lines": 6,
+      "late_rate_pct": 6.67,
+      "share_of_late_pct": 0.08
+    },
+    "DF": {
+      "order_lines": 899,
+      "delivered_lines": 883,
+      "late_lines": 53,
+      "late_rate_pct": 6.0,
+      "share_of_late_pct": 0.73
+    },
+    "ES": {
+      "order_lines": 372,
+      "delivered_lines": 364,
+      "late_lines": 21,
+      "late_rate_pct": 5.77,
+      "share_of_late_pct": 0.29
+    },
+    "GO": {
+      "order_lines": 520,
+      "delivered_lines": 508,
+      "late_lines": 13,
+      "late_rate_pct": 2.56,
+      "share_of_late_pct": 0.18
+    },
+    "MA": {
+      "order_lines": 405,
+      "delivered_lines": 402,
+      "late_lines": 78,
+      "late_rate_pct": 19.4,
+      "share_of_late_pct": 1.07
+    },
+    "MG": {
+      "order_lines": 8827,
+      "delivered_lines": 8602,
+      "late_lines": 412,
+      "late_rate_pct": 4.79,
+      "share_of_late_pct": 5.67
+    },
+    "MS": {
+      "order_lines": 50,
+      "delivered_lines": 50,
+      "late_lines": 3,
+      "late_rate_pct": 6.0,
+      "share_of_late_pct": 0.04
+    },
+    "MT": {
+      "order_lines": 145,
+      "delivered_lines": 144,
+      "late_lines": 6,
+      "late_rate_pct": 4.17,
+      "share_of_late_pct": 0.08
+    },
+    "PA": {
+      "order_lines": 8,
+      "delivered_lines": 8,
+      "late_lines": 0,
+      "late_rate_pct": 0.0,
+      "share_of_late_pct": 0.0
+    },
+    "PB": {
+      "order_lines": 38,
+      "delivered_lines": 37,
+      "late_lines": 1,
+      "late_rate_pct": 2.7,
+      "share_of_late_pct": 0.01
+    },
+    "PE": {
+      "order_lines": 448,
+      "delivered_lines": 445,
+      "late_lines": 15,
+      "late_rate_pct": 3.37,
+      "share_of_late_pct": 0.21
+    },
+    "PI": {
+      "order_lines": 12,
+      "delivered_lines": 11,
+      "late_lines": 0,
+      "late_rate_pct": 0.0,
+      "share_of_late_pct": 0.0
+    },
+    "PR": {
+      "order_lines": 8671,
+      "delivered_lines": 8487,
+      "late_lines": 450,
+      "late_rate_pct": 5.3,
+      "share_of_late_pct": 6.19
+    },
+    "RJ": {
+      "order_lines": 4818,
+      "delivered_lines": 4689,
+      "late_lines": 324,
+      "late_rate_pct": 6.91,
+      "share_of_late_pct": 4.46
+    },
+    "RN": {
+      "order_lines": 56,
+      "delivered_lines": 56,
+      "late_lines": 4,
+      "late_rate_pct": 7.14,
+      "share_of_late_pct": 0.06
+    },
+    "RO": {
+      "order_lines": 14,
+      "delivered_lines": 14,
+      "late_lines": 0,
+      "late_rate_pct": 0.0,
+      "share_of_late_pct": 0.0
+    },
+    "RS": {
+      "order_lines": 2199,
+      "delivered_lines": 2169,
+      "late_lines": 70,
+      "late_rate_pct": 3.23,
+      "share_of_late_pct": 0.96
+    },
+    "SC": {
+      "order_lines": 4075,
+      "delivered_lines": 4000,
+      "late_lines": 194,
+      "late_rate_pct": 4.85,
+      "share_of_late_pct": 2.67
+    },
+    "SE": {
+      "order_lines": 10,
+      "delivered_lines": 10,
+      "late_lines": 0,
+      "late_rate_pct": 0.0,
+      "share_of_late_pct": 0.0
+    },
+    "SP": {
+      "order_lines": 80342,
+      "delivered_lines": 78600,
+      "late_lines": 5586,
+      "late_rate_pct": 7.11,
+      "share_of_late_pct": 76.89
+    }
+  },
+  "by_promised_month": {
+    "2017-03": {
+      "late_rate_pct": 2.95,
+      "late_handover_rate_pct": 16.66
+    },
+    "2017-04": {
+      "late_rate_pct": 4.81,
+      "late_handover_rate_pct": 6.81
+    },
+    "2017-05": {
+      "late_rate_pct": 6.32,
+      "late_handover_rate_pct": 8.15
+    },
+    "2017-06": {
+      "late_rate_pct": 2.61,
+      "late_handover_rate_pct": 7.0
+    },
+    "2017-07": {
+      "late_rate_pct": 3.33,
+      "late_handover_rate_pct": 7.65
+    },
+    "2017-08": {
+      "late_rate_pct": 2.61,
+      "late_handover_rate_pct": 8.47
+    },
+    "2017-09": {
+      "late_rate_pct": 3.14,
+      "late_handover_rate_pct": 7.62
+    },
+    "2017-10": {
+      "late_rate_pct": 4.4,
+      "late_handover_rate_pct": 8.18
+    },
+    "2017-11": {
+      "late_rate_pct": 4.34,
+      "late_handover_rate_pct": 7.91
+    },
+    "2017-12": {
+      "late_rate_pct": 12.24,
+      "late_handover_rate_pct": 13.46
+    },
+    "2018-01": {
+      "late_rate_pct": 6.71,
+      "late_handover_rate_pct": 11.06
+    },
+    "2018-02": {
+      "late_rate_pct": 5.9,
+      "late_handover_rate_pct": 10.28
+    },
+    "2018-03": {
+      "late_rate_pct": 16.31,
+      "late_handover_rate_pct": 12.56
+    },
+    "2018-04": {
+      "late_rate_pct": 13.54,
+      "late_handover_rate_pct": 8.07
+    },
+    "2018-05": {
+      "late_rate_pct": 4.16,
+      "late_handover_rate_pct": 5.91
+    },
+    "2018-06": {
+      "late_rate_pct": 6.75,
+      "late_handover_rate_pct": 7.09
+    },
+    "2018-07": {
+      "late_rate_pct": 1.47,
+      "late_handover_rate_pct": 7.78
+    },
+    "2018-08": {
+      "late_rate_pct": 5.87,
+      "late_handover_rate_pct": 9.71
+    }
+  },
+  "top_10_suppliers_by_late_lines": {
+    "S0882": {
+      "state": "SP",
+      "delivered_lines": 1949,
+      "late_lines": 189,
+      "late_rate_pct": 9.7,
+      "otif_pct": 88.58,
+      "late_handover_rate_pct": 8.51,
+      "share_of_late_pct": 2.6
+    },
+    "S0369": {
+      "state": "SP",
+      "delivered_lines": 1926,
+      "late_lines": 150,
+      "late_rate_pct": 7.79,
+      "otif_pct": 91.97,
+      "late_handover_rate_pct": 11.24,
+      "share_of_late_pct": 2.06
+    },
+    "S0858": {
+      "state": "SP",
+      "delivered_lines": 1148,
+      "late_lines": 121,
+      "late_rate_pct": 10.54,
+      "otif_pct": 88.84,
+      "late_handover_rate_pct": 5.37,
+      "share_of_late_pct": 1.67
+    },
+    "S1536": {
+      "state": "SP",
+      "delivered_lines": 1355,
+      "late_lines": 120,
+      "late_rate_pct": 8.86,
+      "otif_pct": 90.54,
+      "late_handover_rate_pct": 30.62,
+      "share_of_late_pct": 1.65
+    },
+    "S1236": {
+      "state": "SP",
+      "delivered_lines": 1996,
+      "late_lines": 102,
+      "late_rate_pct": 5.11,
+      "otif_pct": 93.16,
+      "late_handover_rate_pct": 0.54,
+      "share_of_late_pct": 1.4
+    },
+    "S2837": {
+      "state": "SP",
+      "delivered_lines": 1188,
+      "late_lines": 100,
+      "late_rate_pct": 8.42,
+      "otif_pct": 90.44,
+      "late_handover_rate_pct": 7.65,
+      "share_of_late_pct": 1.38
+    },
+    "S2644": {
+      "state": "SP",
+      "delivered_lines": 1548,
+      "late_lines": 99,
+      "late_rate_pct": 6.4,
+      "otif_pct": 93.42,
+      "late_handover_rate_pct": 4.96,
+      "share_of_late_pct": 1.36
+    },
+    "S0193": {
+      "state": "SP",
+      "delivered_lines": 1420,
+      "late_lines": 95,
+      "late_rate_pct": 6.69,
+      "otif_pct": 92.79,
+      "late_handover_rate_pct": 17.09,
+      "share_of_late_pct": 1.31
+    },
+    "S1825": {
+      "state": "SP",
+      "delivered_lines": 1472,
+      "late_lines": 95,
+      "late_rate_pct": 6.45,
+      "otif_pct": 91.86,
+      "late_handover_rate_pct": 0.73,
+      "share_of_late_pct": 1.31
+    },
+    "S2482": {
+      "state": "SP",
+      "delivered_lines": 1719,
+      "late_lines": 88,
+      "late_rate_pct": 5.12,
+      "otif_pct": 91.89,
+      "late_handover_rate_pct": 0.74,
+      "share_of_late_pct": 1.21
+    }
+  },
+  "supplier_S0082": {
+    "state": "MA",
+    "delivered_lines": 402,
+    "late_lines": 78,
+    "late_rate_pct": 19.4,
+    "otif_pct": 80.0,
+    "late_handover_rate_pct": 31.85,
+    "share_of_late_pct": 1.07
+  },
+  "supplier_S0082_lines": {
+    "all": 405,
+    "late": 78
+  },
+  "summary_week": {
+    "week_start": "2018-08-27",
+    "order_lines": 2035,
+    "late_rate_pct": 2.49,
+    "otif_pct": 96.41
+  },
+  "date_roles": {
+    "lines_by_order_month_first_3": {
+      "2016-09": 6,
+      "2016-10": 363,
+      "2016-12": 1
+    },
+    "lines_ordered_in_2018": 61416,
+    "lines_delivered_in_2018": 63070,
+    "lines_promised_in_2018": 66743
+  }
+}

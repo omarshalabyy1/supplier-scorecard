@@ -1,0 +1,91 @@
+/// Fact. One row per order line: one item of one order from one supplier, with the supplier's hand-over deadline. The status and the dates of the order are in Order Header.
+table 'Order Line'
+	lineageTag: 6c1ab43a-6d23-562f-afc3-ff83513ad6b1
+
+	/// Key of the order this line belongs to. Joins Order Header.
+	column 'Order Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 07fbc101-f771-5f89-85eb-12827fd4eaea
+		summarizeBy: none
+		sourceColumn: Order Key
+
+		annotation SummarizationSetBy = User
+
+	/// Position of the item in its order (1, 2 ...). With the order it identifies the line.
+	column 'Line Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 834156e0-cf82-5155-916a-e4584c93c484
+		summarizeBy: none
+		sourceColumn: Line Number
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the supplier that sold the item. Joins Supplier.
+	column 'Supplier Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: be7aa717-bad8-5931-ab99-7d2cb8940031
+		summarizeBy: none
+		sourceColumn: Supplier Key
+
+		annotation SummarizationSetBy = User
+
+	/// Key of the product. Joins Product.
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3ba7e57a-ef4b-5488-8486-40889cae6b4c
+		summarizeBy: none
+		sourceColumn: Product Key
+
+		annotation SummarizationSetBy = User
+
+	/// The supplier's deadline to hand the item to the carrier.
+	column 'Hand-over Due'
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 5af9c077-d0f9-5748-9aac-a4ab3a99bef2
+		summarizeBy: none
+		sourceColumn: Hand-over Due
+
+		annotation SummarizationSetBy = User
+
+	/// Did the supplier hand the item to the carrier by its own deadline plus the grace hours? "On-time hand-over", "Late hand-over", or "Not handed over" if the carrier never got it.
+	column Handover =
+			VAR _HandedOver = RELATED ( 'Order Header'[Handed Over] )
+			VAR _Deadline = 'Order Line'[Hand-over Due]
+			VAR _GraceHours = MAX ( 'Client Setting'[Handover Grace Hours] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _HandedOver ), "Not handed over",
+			        _HandedOver <= _Deadline + _GraceHours / 24, "On-time hand-over",
+			        "Late hand-over"
+			    )
+		dataType: string
+		lineageTag: e48adc91-63b7-53b5-9593-ae15d4d8784f
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	partition 'Order Line' = m
+		mode: import
+		source =
+				let
+				    Source = Warehouse{[Schema = "star", Item = "fact_order_line"]}[Data],
+				    Renamed = Table.RenameColumns(Source, {{"order_key", "Order Key"}, {"line_number", "Line Number"}, {"supplier_key", "Supplier Key"}, {"product_key", "Product Key"}, {"handover_due", "Hand-over Due"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {
+					{"Order Key", Int64.Type},
+					{"Line Number", Int64.Type},
+					{"Supplier Key", Int64.Type},
+					{"Product Key", Int64.Type},
+					{"Hand-over Due", type datetime}
+				    })
+				in
+				    Typed
