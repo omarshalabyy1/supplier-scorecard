@@ -18,21 +18,21 @@ table _Measures
 
 	/// Lines the customer received, on time or late (in full).
 	measure 'Delivered Lines' =
-			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] <> "Not delivered" ) )
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Delivery] <> "Not delivered" ) )
 		formatString: #,0
 		displayFolder: Scorecard
 		lineageTag: 8d9fca91-97e7-57e9-b9ac-6eb047a01036
 
 	/// Lines delivered on or before the promised date.
 	measure 'On-Time Lines' =
-			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "On time" ) )
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Delivery] = "On time" ) )
 		formatString: #,0
 		displayFolder: Scorecard
 		lineageTag: 74aa9aa5-0717-5e2d-bf03-bc8801c244cb
 
 	/// Lines delivered after the promised date.
 	measure 'Late Lines' =
-			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Header'[Delivery] = "Late" ) )
+			CALCULATE ( [Order Lines], KEEPFILTERS ( 'Order Line'[Delivery] = "Late" ) )
 		formatString: #,0
 		displayFolder: Scorecard
 		lineageTag: c5a1ce13-c7fa-5ca2-b4dd-da7c08d7e7f3
@@ -61,8 +61,8 @@ table _Measures
 	/// Average days between the promised date and the delivery, late lines only.
 	measure 'Avg Days Late' =
 			CALCULATE (
-			    AVERAGEX ( 'Order Line', RELATED ( 'Order Header'[Days Late] ) ),
-			    KEEPFILTERS ( 'Order Header'[Delivery] = "Late" )
+			    AVERAGEX ( 'Order Line', 'Order Line'[Days Late] ),
+			    KEEPFILTERS ( 'Order Line'[Delivery] = "Late" )
 			)
 		formatString: 0.0
 		displayFolder: Scorecard
@@ -70,7 +70,7 @@ table _Measures
 
 	/// This supplier's late lines out of all suppliers' late lines.
 	measure 'Share of Late Deliveries %' =
-			DIVIDE ( [Late Lines], CALCULATE ( [Late Lines], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) ) )
+			DIVIDE ( [Late Lines], CALCULATE ( [Late Lines], REMOVEFILTERS ( 'Supplier' ) ) )
 		formatString: 0.0%
 		displayFolder: Suppliers
 		lineageTag: 621cc007-ef49-598f-96bc-8aac81e799bd
@@ -79,7 +79,7 @@ table _Measures
 	measure 'Watch List Threshold %' =
 			VAR _Times = MAX ( 'Client Setting'[Watch List Times Overall] )
 			RETURN
-			    _Times * CALCULATE ( [Late Rate %], REMOVEFILTERS ( 'Supplier' ), REMOVEFILTERS ( 'Supplier City' ), REMOVEFILTERS ( 'Supplier State' ) )
+			    _Times * CALCULATE ( [Late Rate %], REMOVEFILTERS ( 'Supplier' ) )
 		formatString: 0.0%
 		displayFolder: Suppliers
 		lineageTag: a10e8bd4-8576-5616-af8b-8cbdf08edc04
@@ -154,17 +154,51 @@ table _Measures
 
 	/// Order lines counted on the day the customer ordered (the inactive order-date role of Date). By month it shows the demand the later deliveries answer.
 	measure 'Lines Ordered' =
-			CALCULATE ( [Order Lines], USERELATIONSHIP ( 'Order Header'[Order Date], 'Date'[Date] ) )
+			CALCULATE ( [Order Lines], USERELATIONSHIP ( 'Order Line'[Order Date], 'Date'[Date] ) )
 		formatString: #,0
 		displayFolder: Date roles
 		lineageTag: a2b38d09-e6c5-5770-9a4e-29b82bcf1b9e
 
 	/// Delivered lines counted on the day the customer got them (the inactive delivery-date role of Date). An order that never arrived is on no day.
 	measure 'Lines Received' =
-			CALCULATE ( [Delivered Lines], USERELATIONSHIP ( 'Order Header'[Delivered Date], 'Date'[Date] ) )
+			CALCULATE ( [Delivered Lines], USERELATIONSHIP ( 'Order Line'[Delivered Date], 'Date'[Date] ) )
 		formatString: #,0
 		displayFolder: Date roles
 		lineageTag: afcb2e0d-c209-5b7f-ae94-a8d4469b46a2
+
+	/// Late rate by month as a small line.
+	measure 'Late Rate Trend SVG' =
+			VAR _months = FILTER ( ADDCOLUMNS ( ALLSELECTED ( 'Date'[Month], 'Date'[Month Sort] ), "@v", [Late Rate %] ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _months )
+			VAR _high = MAXX ( _months, [@v] )
+			VAR _low = 0
+			VAR _points = CONCATENATEX ( _months, VAR _i = RANKX ( _months, 'Date'[Month Sort],, ASC, DENSE ) RETURN ROUND ( 5 + 118 * DIVIDE ( _i - 1, _n - 1 ), 0 ) & "," & ROUND ( 13 - 8 * DIVIDE ( [@v] - _low, _high - _low ), 0 ), " ", 'Date'[Month Sort], ASC )
+			VAR _end = 13 - 8 * DIVIDE ( MAXX ( TOPN ( 1, _months, 'Date'[Month Sort], DESC ), [@v] ) - _low, _high - _low )
+			RETURN
+			    IF (
+			        _n > 1,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='18' viewBox='0 0 130 18'><polygon points='5,16 " & _points & " 123,16' fill='%23C2410C' fill-opacity='0.14'/><polyline points='" & _points & "' fill='none' stroke='%23C2410C' stroke-width='2'/><circle cx='123' cy='" & ROUND ( _end, 0 ) & "' r='3.5' fill='%23C2410C'/></svg>"
+			    )
+		dataCategory: ImageUrl
+		displayFolder: SVG
+		lineageTag: 06d1735d-1571-5b72-bb30-a578396b28b1
+
+	/// The department's late rate by month as a small line.
+	measure 'Department Trend SVG' =
+			VAR _months = FILTER ( ADDCOLUMNS ( ALLSELECTED ( 'Date'[Month], 'Date'[Month Sort] ), "@v", CALCULATE ( [Late Rate %], TREATAS ( VALUES ( 'Weekly Summary'[Department] ), Product[Department] ) ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _months )
+			VAR _high = MAXX ( _months, [@v] )
+			VAR _low = 0
+			VAR _points = CONCATENATEX ( _months, VAR _i = RANKX ( _months, 'Date'[Month Sort],, ASC, DENSE ) RETURN ROUND ( 5 + 368 * DIVIDE ( _i - 1, _n - 1 ), 0 ) & "," & ROUND ( 17 - 12 * DIVIDE ( [@v] - _low, _high - _low ), 0 ), " ", 'Date'[Month Sort], ASC )
+			VAR _end = 17 - 12 * DIVIDE ( MAXX ( TOPN ( 1, _months, 'Date'[Month Sort], DESC ), [@v] ) - _low, _high - _low )
+			RETURN
+			    IF (
+			        _n > 1,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='380' height='22' viewBox='0 0 380 22'><polygon points='5,20 " & _points & " 373,20' fill='%23C2410C' fill-opacity='0.14'/><polyline points='" & _points & "' fill='none' stroke='%23C2410C' stroke-width='2'/><circle cx='373' cy='" & ROUND ( _end, 0 ) & "' r='3.5' fill='%23C2410C'/></svg>"
+			    )
+		dataCategory: ImageUrl
+		displayFolder: SVG
+		lineageTag: ed221546-18cf-50f7-a134-d03481c124a5
 
 	column Measures
 		dataType: string

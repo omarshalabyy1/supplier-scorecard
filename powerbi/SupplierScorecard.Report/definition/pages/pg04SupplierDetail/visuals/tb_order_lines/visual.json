@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Order Header"
+                      "Entity": "Order Line"
                     }
                   },
                   "Property": "Order ID"
                 }
               },
-              "queryRef": "Order Header.Order ID",
+              "queryRef": "Order Line.Order ID",
               "nativeQueryRef": "Order ID",
               "displayName": "Order"
             },
@@ -50,13 +50,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Category"
+                      "Entity": "Product"
                     }
                   },
                   "Property": "Category"
                 }
               },
-              "queryRef": "Category.Category",
+              "queryRef": "Product.Category",
               "nativeQueryRef": "Category",
               "displayName": "Category"
             },
@@ -65,13 +65,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Order Header"
+                      "Entity": "Order Line"
                     }
                   },
                   "Property": "Promised Date"
                 }
               },
-              "queryRef": "Order Header.Promised Date",
+              "queryRef": "Order Line.Promised Date",
               "nativeQueryRef": "Promised Date",
               "displayName": "Promised"
             },
@@ -80,13 +80,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Order Header"
+                      "Entity": "Order Line"
                     }
                   },
                   "Property": "Delivered Date"
                 }
               },
-              "queryRef": "Order Header.Delivered Date",
+              "queryRef": "Order Line.Delivered Date",
               "nativeQueryRef": "Delivered Date",
               "displayName": "Delivered"
             },
@@ -95,13 +95,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Order Header"
+                      "Entity": "Order Line"
                     }
                   },
                   "Property": "Delivery"
                 }
               },
-              "queryRef": "Order Header.Delivery",
+              "queryRef": "Order Line.Delivery",
               "nativeQueryRef": "Delivery",
               "displayName": "Delivery"
             },
@@ -145,7 +145,7 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Order Header"
+                    "Entity": "Order Line"
                   }
                 },
                 "Property": "Promised Date"

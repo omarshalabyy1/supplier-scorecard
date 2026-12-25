@@ -1,4 +1,5 @@
--- Star schema for the supplier scorecard: one fact and one header, normalized product and supplier chains.
+-- Warehouse for the supplier scorecard: one fact and one header, normalized product and supplier chains. The Power BI
+-- queries join the header and the chains (powerbi/01-power-query.md), so the report model is a star.
 -- Grain of the fact: one order line (one item of one order, sold by one supplier).
 -- Grain of the header: one order that has at least one line (its status and its dates).
 -- The tables keep only facts and dates; the scorecard rules (on time, in full, late) are DAX measures,

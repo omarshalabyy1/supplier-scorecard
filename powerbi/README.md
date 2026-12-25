@@ -31,9 +31,9 @@ titles are plain-words questions (the page tabs keep their names):
 | the drawn cards behind the visuals | `backgrounds/*.svg` (rendered at 2560 x 1440 into the report) |
 | trend months | the date filter on the two month line charts, `report.trend_from` and `trend_to` |
 
-The model is 14 tables and 11 relationships, drawn in `docs/star-schema.drawio.svg`: the `Order Line` fact and `Order Header`,
-`Order Status`, a `Date` joined three times (promised active, ordered and delivered inactive), the Product > Category > Department and
-Supplier > City > State chains, and three tables kept without a relationship on purpose (`Buyer`, `Client Setting`, `Weekly Summary`).
+The model is 9 tables and 6 relationships, drawn in `docs/star-schema.drawio.svg`: a star with the `Order Line` fact in the middle,
+`Supplier` (with city and state), `Product` (with category and department), `Order Status` and a `Date` joined three times (promised
+active, ordered and delivered inactive), and three tables kept without a relationship on purpose (`Buyer`, `Client Setting`, `Weekly Summary`).
 
 Written, not opened in Desktop: nobody has yet seen these files render, and the new PostgreSQL SQL has not run (Docker was kept off; the
 same SQL ran on DuckDB, `python analysis/baseline.py`). If Desktop reports an error, note the message and the file.
@@ -54,7 +54,7 @@ interaction and filter is written down, with the number to check at each step.
 
 ## Pages
 
-4 pages, 39 visuals, 21 measures, 3 calculated columns, 1 security role, 14 tables, 11 relationships.
+4 pages, 39 visuals, 21 measures, 3 calculated columns, 1 security role, 9 tables, 6 relationships.
 
 1. **Scorecard** (12 visuals): the headline cards, the late rate by month and by department, and this
    week's summaries.
@@ -66,8 +66,8 @@ interaction and filter is written down, with the number to check at each step.
 
 | File | What it holds |
 |---|---|
-| `01-power-query.md` | the connection and the thirteen table queries: M code, column names, types |
-| `02-model.md` | the model: grain per table, relationships, the three date roles, header and line, hierarchies, tables without a relationship, security, what changed |
+| `01-power-query.md` | the connection and the eight table queries: M code, column names, types |
+| `02-model.md` | the model: grain per table, relationships, the three date roles, order and line, hierarchies, tables without a relationship, security, what changed |
 | `numbers.json`, `baseline.json` | row count per table, and the headline numbers captured before the redesign (`python analysis/baseline.py`) |
 | `03-measures.dax` | the three calculated columns and the 21 measures, grouped by display folder, each with its format |
 | `04-pages.md` | every page and visual in build order: fields, titles, sort, colours, positions, slicers |

@@ -123,7 +123,7 @@ The same steps by tool:
 
 The star schema the report reads:
 
-![Star schema: the Order Line fact and the Order Header, Order Status, a Date joined three times, the Product, Category, Department and Supplier, City, State chains, and the Buyer, Client Setting and Weekly Summary tables with no relationship; 14 tables and 11 relationships](docs/star-schema.drawio.svg)
+![Star schema: the Order Line fact with the Supplier, Product and Order Status dimensions and a Date joined three times, plus the Buyer, Client Setting and Weekly Summary tables with no relationship; 9 tables and 6 relationships](docs/star-schema.drawio.svg)
 
 - **Client settings** ([`config/client.yaml`](config/client.yaml), read only through `load_config()` in
   [`config.py`](config.py)): the client's name, input file names, rule thresholds, summary week and model,
@@ -132,8 +132,8 @@ The star schema the report reads:
 - **Load** ([`load.py`](load.py), [`sql/`](sql/)): `load.py` first checks every input file in
   `data/input/` and its columns, then loads the needed columns into a `raw` schema, where primary keys
   stop duplicates and a foreign key stops a product category missing from the categories file.
-  [`02_star.sql`](sql/02_star.sql) builds the star schema, 13 tables (grain per table and the relationships:
-  [`powerbi/02-model.md`](powerbi/02-model.md)):
+  [`02_star.sql`](sql/02_star.sql) builds the warehouse, 13 tables. The report's queries join the header and the lookup chains, so
+  the model itself is a star (grain per table and the relationships: [`powerbi/02-model.md`](powerbi/02-model.md)):
 
   | Table | One row per |
   |---|---|
@@ -148,10 +148,10 @@ The star schema the report reads:
   line, every department has a buyer, every order, promised and delivery date is in the calendar and no
   delivery comes before its purchase. The load runs in one transaction: if a check fails, nothing
   changes and the report keeps the last good load.
-- **Rules:** `Delivery` (on the order header) and `Handover` (on the order line) calculated columns, then 21 measures built on
+- **Rules:** `Delivery` and `Handover` calculated columns on the order line, then 21 measures built on
   them, from `Order Lines` to `Lines Received`; the thresholds come from `client_setting`.
 - **Secure:** row-level security with one dynamic role. `buyer` maps each buyer's sign-in to a
-  department (the role filters `Department`, `Order Header` and the summary table), and `USERPRINCIPALNAME()` picks it, so adding a buyer means adding one row to
+  department (the role filters `Product` by department, and the summary table), and `USERPRINCIPALNAME()` picks it, so adding a buyer means adding one row to
   [`data/input/buyers.csv`](data/input/buyers.csv), not a new role.
 - **Explain:** [`summarize.py`](summarize.py) with Pydantic for the model's JSON output and the three
   checks above.

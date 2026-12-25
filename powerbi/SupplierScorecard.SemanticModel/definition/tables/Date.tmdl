@@ -1,4 +1,4 @@
-/// Dimension, the one calendar. One row per day from the first order to the last promised or delivered day, no gaps. Order Header joins it three times: promised date (active), order date and delivery date (inactive, used by USERELATIONSHIP measures).
+/// Dimension, the one calendar. One row per day from the first order to the last promised or delivered day, no gaps. Order Line joins it three times: promised date (active), order date and delivery date (inactive, used by USERELATIONSHIP measures).
 table Date
 	lineageTag: bc941b66-6a76-52e0-be9f-75aa4dfd1b6d
 	dataCategory: Time

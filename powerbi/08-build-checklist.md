@@ -62,20 +62,20 @@ it is off, fix that step first.
 
 10. **Home → Transform data.** Create `Warehouse` (connect with `warehouse.user` and `DB_PASSWORD`, demo
     `scorecard` and `scorecard`, without encryption if asked) and untick its **Enable load**.
-11. Create the thirteen queries, pasting each one's M code from `01-power-query.md`: Order Line, Order Header, Order Status, Date,
-    Supplier, Supplier City, Supplier State, Product, Category, Department, Buyer, Client Setting, Weekly Summary.
+11. Create the eight queries, pasting each one's M code from `01-power-query.md`: Order Line, Order Status, Date, Supplier,
+    Product, Buyer, Client Setting, Weekly Summary.
 12. **Home → Close & Apply.** Then **Home → Enter data**, name it `_Measures`, **Load**.
 13. Open **Table view** and click each table; the row count is at the bottom left.
-    **Check:** the row counts in `06-checks.md` (Order Line 112,650 · Order Header 98,666 · Date 782 · Supplier 3,095 · Product 32,951 ...).
+    **Check:** the row counts in `06-checks.md` (Order Line 112,650 · Date 782 · Supplier 3,095 · Product 32,951 ...).
 
 ## Model (`02-model.md`)
 
-14. **Model view:** delete every relationship Power BI made on its own, then create the eleven in the
+14. **Model view:** delete every relationship Power BI made on its own, then create the six in the
     table of `02-model.md` (Many to one, Single; the order-date and delivered-date ones inactive).
 15. Mark `Date` as the date table (column `Date`).
 16. Sort `Date[Month]` by `Month Sort`.
 17. Set the column formats and summarization (Don't summarize) as in `02-model.md`.
-18. Add the calculated columns `Delivery` and `Days Late` to `Order Header` and `Handover` to `Order Line` (top of `03-measures.dax`).
+18. Add the calculated columns `Delivery`, `Days Late` and `Handover` to `Order Line` (top of `03-measures.dax`).
 19. Hide the columns and the `Buyer` and `Client Setting` tables listed under "Settings, sort, formats, hidden columns".
 
 ## Measures (`03-measures.dax`)
@@ -87,8 +87,8 @@ it is off, fix that step first.
 
 ## Security (`02-model.md`)
 
-22. **Modeling → Manage roles:** create the `Buyer` role with its three DAX filters (`Department`,
-    `Order Header` and `Weekly Summary`, from `02-model.md`), **Save**.
+22. **Modeling → Manage roles:** create the `Buyer` role with its two DAX filters (`Product` and
+    `Weekly Summary`, from `02-model.md`), **Save**.
 
 ## Page 1 · Scorecard (`04-pages.md`)
 

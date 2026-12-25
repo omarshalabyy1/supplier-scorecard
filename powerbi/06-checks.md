@@ -11,21 +11,16 @@ same way.
 
 ## Row counts (Table view, bottom left)
 
-From `numbers.json`: `python analysis/baseline.py --counts` runs `sql/02_star.sql` on the input files in DuckDB. `Weekly Summary` is
+From `numbers.json`: `python analysis/baseline.py --counts` runs the model's queries over `sql/02_star.sql` on the input files in DuckDB. `Weekly Summary` is
 written by `summarize.py` (needs Ollama), so its 11 rows are from the last run, not recomputed.
 
 | Table | Rows |
 |---|---|
 | `Order Line` | 112,650 |
-| `Order Header` | 98,666 |
 | `Order Status` | 7 |
 | `Date` | 782 (4 Sep 2016 to 25 Oct 2018) |
 | `Supplier` | 3,095 |
-| `Supplier City` | 636 |
-| `Supplier State` | 23 |
 | `Product` | 32,951 |
-| `Category` | 74 (73 and Unknown) |
-| `Department` | 10 |
 | `Buyer` | 10 |
 | `Client Setting` | 1 (0, 0, 30, 2) |
 | `Weekly Summary` | 11 |
@@ -142,7 +137,7 @@ Beauty 29.8% · Tools, Garden & Auto 23.6% · Sports & Fashion 20.0%.
 
 ## Row-level security (Modeling → View as → `buyer.electronics@example.com`, role Buyer)
 
-`python analysis/rls_check.py` replays the role's three rules per department and checks the design (see `02-model.md`, Security): PASS. It does not run the engine, so do the View as check below. Extra check after the redesign: while viewing as Electronics, a table of `Order Header[Order ID]` alone must show 15,383 rows, not 98,666.
+`python analysis/rls_check.py` replays the department rule per department and checks the design (see `02-model.md`, Security): PASS. It does not run the engine, so do the View as check below. Extra check after the redesign: while viewing as Electronics, a table of `Order Line[Order ID]` alone must show 15,383 rows, not 98,666 (the role filters `Product`, which filters the lines).
 
 | Page | Visual | Must show |
 |---|---|---|

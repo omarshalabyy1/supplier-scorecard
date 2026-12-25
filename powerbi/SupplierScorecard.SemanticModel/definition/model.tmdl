@@ -6,22 +6,17 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_QueryOrder = ["Warehouse", "Order Line", "Order Header", "Order Status", "Date", "Supplier", "Supplier City", "Supplier State", "Product", "Category", "Department", "Buyer", "Client Setting", "Weekly Summary", "_Measures"]
+annotation PBI_QueryOrder = ["Warehouse", "Order Line",  "Order Status", "Date", "Supplier",   "Product",   "Buyer", "Client Setting", "Weekly Summary", "_Measures"]
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
 ref table 'Order Line'
-ref table 'Order Header'
 ref table 'Order Status'
 ref table Date
 ref table Supplier
-ref table 'Supplier City'
-ref table 'Supplier State'
 ref table Product
-ref table Category
-ref table Department
 ref table Buyer
 ref table 'Client Setting'
 ref table 'Weekly Summary'

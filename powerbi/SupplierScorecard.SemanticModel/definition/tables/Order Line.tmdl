@@ -1,8 +1,8 @@
-/// Fact. One row per order line: one item of one order from one supplier, with the supplier's hand-over deadline. The status and the dates of the order are in Order Header.
+/// Fact. One row per order line: one item of one order from one supplier, with the supplier's hand-over deadline and the status and dates of its order. The scorecard judges every line of an order by those dates.
 table 'Order Line'
 	lineageTag: 6c1ab43a-6d23-562f-afc3-ff83513ad6b1
 
-	/// Key of the order this line belongs to. Joins Order Header.
+	/// Key of the order this line belongs to. Orders counts its distinct values.
 	column 'Order Key'
 		dataType: int64
 		isHidden
@@ -10,6 +10,15 @@ table 'Order Line'
 		lineageTag: 07fbc101-f771-5f89-85eb-12827fd4eaea
 		summarizeBy: none
 		sourceColumn: Order Key
+
+		annotation SummarizationSetBy = User
+
+	/// The order number from the source system.
+	column 'Order ID'
+		dataType: string
+		lineageTag: b9abad73-5680-51c5-aba0-5481a2c6a28e
+		summarizeBy: none
+		sourceColumn: Order ID
 
 		annotation SummarizationSetBy = User
 
@@ -45,6 +54,50 @@ table 'Order Line'
 
 		annotation SummarizationSetBy = User
 
+	/// Key of the order's status. Joins Order Status.
+	column 'Order Status Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 64535583-5c4a-5064-9a1e-75712cb63e4d
+		summarizeBy: none
+		sourceColumn: Order Status Key
+
+		annotation SummarizationSetBy = User
+
+	/// The day the customer ordered. Inactive role of Date.
+	column 'Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 7c71e941-4d93-53b2-8783-50b2b246f60d
+		summarizeBy: none
+		sourceColumn: Order Date
+
+		annotation SummarizationSetBy = User
+
+	/// The day promised to the customer. The active role of Date: a month on the report means deliveries promised that month.
+	column 'Promised Date'
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 16aa8596-3daa-5e17-818c-3d2f2b684859
+		summarizeBy: none
+		sourceColumn: Promised Date
+
+		annotation SummarizationSetBy = User
+
+	/// The day the customer got the order; blank until it arrives (an order that never arrived stays blank). Inactive role of Date.
+	column 'Delivered Date'
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: b6366b07-1db6-57fd-bdfe-ff1e29799e33
+		summarizeBy: none
+		sourceColumn: Delivered Date
+
+		annotation SummarizationSetBy = User
+
 	/// The supplier's deadline to hand the item to the carrier.
 	column 'Hand-over Due'
 		dataType: dateTime
@@ -56,9 +109,20 @@ table 'Order Line'
 
 		annotation SummarizationSetBy = User
 
+	/// When the carrier got the order; blank if it never did. Kept with its time because the hand-over rule counts hours.
+	column 'Handed Over'
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 62eaf69f-af18-586e-a42d-443a32c02022
+		summarizeBy: none
+		sourceColumn: Handed Over
+
+		annotation SummarizationSetBy = User
+
 	/// Did the supplier hand the item to the carrier by its own deadline plus the grace hours? "On-time hand-over", "Late hand-over", or "Not handed over" if the carrier never got it.
 	column Handover =
-			VAR _HandedOver = RELATED ( 'Order Header'[Handed Over] )
+			VAR _HandedOver = 'Order Line'[Handed Over]
 			VAR _Deadline = 'Order Line'[Hand-over Due]
 			VAR _GraceHours = MAX ( 'Client Setting'[Handover Grace Hours] )
 			RETURN
@@ -74,18 +138,56 @@ table 'Order Line'
 
 		annotation SummarizationSetBy = User
 
+	/// "On time" if the customer got the order on or before the promised date plus the grace days, "Late" if after, "Not delivered" if it never arrived. In full means delivered.
+	column Delivery =
+			VAR _Delivered = 'Order Line'[Delivered Date]
+			VAR _Promised = 'Order Line'[Promised Date]
+			VAR _GraceDays = MAX ( 'Client Setting'[On Time Grace Days] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _Delivered ), "Not delivered",
+			        _Delivered <= _Promised + _GraceDays, "On time",
+			        "Late"
+			    )
+		dataType: string
+		lineageTag: 3bc1c094-46f9-5b00-99a7-2212b7ab5587
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	/// Days between the promised date and the delivery (negative if early); blank if the order never arrived. The average days late reads it.
+	column 'Days Late' =
+			IF (
+			    NOT ISBLANK ( 'Order Line'[Delivered Date] ),
+			    INT ( 'Order Line'[Delivered Date] - 'Order Line'[Promised Date] )
+			)
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a59be239-2dc5-52b2-8113-524836e6a904
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
 	partition 'Order Line' = m
 		mode: import
 		source =
 				let
-				    Source = Warehouse{[Schema = "star", Item = "fact_order_line"]}[Data],
-				    Renamed = Table.RenameColumns(Source, {{"order_key", "Order Key"}, {"line_number", "Line Number"}, {"supplier_key", "Supplier Key"}, {"product_key", "Product Key"}, {"handover_due", "Hand-over Due"}}),
+				    Source = Value.NativeQuery(Warehouse, "SELECT f.order_key, h.order_id, f.line_number, f.supplier_key, f.product_key, h.order_status_key, h.order_date, h.promised_date, h.delivered_date, f.handover_due, h.handed_over FROM star.fact_order_line f JOIN star.order_header h ON h.order_key = f.order_key"),
+				    Renamed = Table.RenameColumns(Source, {{"order_key", "Order Key"}, {"order_id", "Order ID"}, {"line_number", "Line Number"}, {"supplier_key", "Supplier Key"}, {"product_key", "Product Key"}, {"order_status_key", "Order Status Key"}, {"order_date", "Order Date"}, {"promised_date", "Promised Date"}, {"delivered_date", "Delivered Date"}, {"handover_due", "Hand-over Due"}, {"handed_over", "Handed Over"}}),
 				    Typed = Table.TransformColumnTypes(Renamed, {
 					{"Order Key", Int64.Type},
+					{"Order ID", type text},
 					{"Line Number", Int64.Type},
 					{"Supplier Key", Int64.Type},
 					{"Product Key", Int64.Type},
-					{"Hand-over Due", type datetime}
+					{"Order Status Key", Int64.Type},
+					{"Order Date", type date},
+					{"Promised Date", type date},
+					{"Delivered Date", type date},
+					{"Hand-over Due", type datetime},
+					{"Handed Over", type datetime}
 				    })
 				in
 				    Typed

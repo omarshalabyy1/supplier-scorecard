@@ -1,11 +1,11 @@
 """Headline numbers of the supplier scorecard, computed from the input CSVs, so a redesign cannot change a figure.
 
 The numbers were captured once, before the model was redesigned (`--capture`), and saved in powerbi/baseline.json. After the
-redesign, the default run rebuilds the model tables from sql/02_star.sql, joins them back to one flat list by key, recomputes the
-same numbers and fails if one differs.
+redesign, the default run rebuilds the warehouse tables from sql/02_star.sql, runs the queries of the model's own partitions on them, joins the
+results back to one flat list by key, recomputes the same numbers and fails if one differs.
 
     python analysis/baseline.py --capture   # rules replayed straight from data/input/*.csv  -> powerbi/baseline.json
-    python analysis/baseline.py             # the model tables of sql/02_star.sql (DuckDB), joined by key, vs baseline.json
+    python analysis/baseline.py             # the model's partition queries over sql/02_star.sql (DuckDB), joined by key, vs baseline.json
     python analysis/baseline.py --counts    # row count of every model table -> powerbi/numbers.json
 
 No PostgreSQL and no Docker: sql/02_star.sql runs on DuckDB after a few mechanical edits (see adapt()). `pip install duckdb pandas pyyaml`.
@@ -30,9 +30,8 @@ IN = ROOT / "data" / "input"
 FILES = CFG["inputs"]
 WEEK = pd.Timestamp(CFG["summary"]["week"])
 TREND = (CFG["report"]["trend_from"][:7], CFG["report"]["trend_to"][:7])
-MODEL_TABLES = ["fact_order_line", "order_header", "dim_order_status", "dim_date", "dim_supplier", "dim_supplier_city",
-                "dim_supplier_state", "dim_product", "dim_category", "dim_department", "buyer", "client_setting"]  # weekly_summary is filled by summarize.py
-
+MODEL = ROOT / "powerbi" / "SupplierScorecard.SemanticModel" / "definition" / "tables"
+MODEL_TABLES = ["Order Line", "Order Status", "Date", "Supplier", "Product", "Buyer", "Client Setting"]  # Weekly Summary is filled by summarize.py
 
 def read(key, **kw):
     return pd.read_csv(IN / FILES[key], encoding="utf-8-sig", **kw)
@@ -181,20 +180,22 @@ def build():
     return con
 
 
+def model_sql(table):
+    """The query the model's partition of `table` runs: its native query, or the whole warehouse table."""
+    text = (MODEL / f"{table}.tmdl").read_text(encoding="utf-8")
+    query = re.search(r'Value\.NativeQuery\(Warehouse, "([^"]*)"', text)
+    return query.group(1).replace("star.", "") if query else "SELECT * FROM " + re.search(r'Item = "(\w+)"', text).group(1)
+
+
 def flat_from_model(con):
     """The model's tables joined back by key, the way the report's relationships join them."""
-    return con.execute("""
-        SELECT h.order_id, l.line_number AS line, s.supplier, st.state, d.department, os.status AS order_status,
-               h.order_date AS purchase_date, h.promised_date AS due_date, h.delivered_date, h.handed_over, l.handover_due
-        FROM fact_order_line l
-        JOIN order_header h USING (order_key)
-        JOIN dim_order_status os USING (order_status_key)
-        JOIN dim_supplier s USING (supplier_key)
-        JOIN dim_supplier_city c USING (city_key)
-        JOIN dim_supplier_state st USING (state_key)
-        JOIN dim_product p USING (product_key)
-        JOIN dim_category cat USING (category_key)
-        JOIN dim_department d USING (department_key)""").df().astype({
+    return con.execute(f"""
+        SELECT l.order_id, l.line_number AS line, s.supplier, s.state, p.department, os.status AS order_status,
+               l.order_date AS purchase_date, l.promised_date AS due_date, l.delivered_date, l.handed_over, l.handover_due
+        FROM ({model_sql("Order Line")}) l
+        JOIN ({model_sql("Order Status")}) os USING (order_status_key)
+        JOIN ({model_sql("Supplier")}) s USING (supplier_key)
+        JOIN ({model_sql("Product")}) p USING (product_key)""").df().astype({
             "purchase_date": "datetime64[ns]", "due_date": "datetime64[ns]", "delivered_date": "datetime64[ns]"})
 
 
@@ -206,15 +207,9 @@ def diff(a, b, path=""):
         yield f"{path}: baseline {a} vs model {b}"
 
 
-POWER_BI_NAME = {"fact_order_line": "Order Line", "order_header": "Order Header", "dim_order_status": "Order Status", "dim_date": "Date",
-                 "dim_supplier": "Supplier", "dim_supplier_city": "Supplier City", "dim_supplier_state": "Supplier State",
-                 "dim_product": "Product", "dim_category": "Category", "dim_department": "Department", "buyer": "Buyer",
-                 "client_setting": "Client Setting"}
-
-
 def counts(con):
     """Rows of every model table by its Power BI name. Weekly Summary is filled by summarize.py (needs Ollama), so it has no count here."""
-    return {POWER_BI_NAME[t]: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in MODEL_TABLES}
+    return {t: con.execute(f"SELECT COUNT(*) FROM ({model_sql(t)})").fetchone()[0] for t in MODEL_TABLES}
 
 
 if __name__ == "__main__":

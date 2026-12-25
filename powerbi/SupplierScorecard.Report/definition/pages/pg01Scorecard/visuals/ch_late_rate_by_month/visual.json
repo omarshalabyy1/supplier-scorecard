@@ -10,7 +10,7 @@
     "tabOrder": 1100
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "lineClusteredColumnComboChart",
     "query": {
       "queryState": {
         "Category": {
@@ -42,11 +42,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Late Rate %"
+                  "Property": "Delivered Lines"
                 }
               },
-              "queryRef": "_Measures.Late Rate %",
-              "nativeQueryRef": "Late Rate %"
+              "queryRef": "_Measures.Delivered Lines",
+              "nativeQueryRef": "Delivered Lines"
             }
           ]
         },
@@ -79,6 +79,24 @@
               },
               "queryRef": "_Measures.Late Lines",
               "nativeQueryRef": "Late Lines"
+            }
+          ]
+        },
+        "Y2": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Late Rate %"
+                }
+              },
+              "queryRef": "_Measures.Late Rate %",
+              "nativeQueryRef": "Late Rate %"
             }
           ]
         }
@@ -191,7 +209,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -324,7 +342,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Line chart: late deliveries as a share of deliveries received, by month the delivery was promised'"
+                  "Value": "'Column and line chart: delivered lines and late rate, by month the delivery was promised'"
                 }
               }
             }

@@ -1,4 +1,4 @@
-/// Dimension. One row per supplier (a marketplace seller). Sellers have no names, so each has a short code.
+/// Dimension. One row per supplier (a marketplace seller), with its city and state. Sellers have no names, so each has a short code. The sellers file has no region, so the geography stops at the state.
 table Supplier
 	lineageTag: 11c65e58-76e8-5904-acea-8dbc45496afb
 
@@ -33,14 +33,21 @@ table Supplier
 
 		annotation SummarizationSetBy = User
 
-	/// Key of the supplier's city. Joins Supplier City.
-	column 'City Key'
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: ff2fc690-a82c-5a24-892c-555b11bab13a
+	/// City of the supplier, as written in the sellers file.
+	column City
+		dataType: string
+		lineageTag: 05cfb350-7c59-5b10-9e8c-36a23be30e10
 		summarizeBy: none
-		sourceColumn: City Key
+		sourceColumn: City
+
+		annotation SummarizationSetBy = User
+
+	/// Two-letter state code of the supplier.
+	column State
+		dataType: string
+		lineageTag: ea296de1-4353-55da-a2e5-89c261f423a5
+		summarizeBy: none
+		sourceColumn: State
 
 		annotation SummarizationSetBy = User
 
@@ -48,13 +55,14 @@ table Supplier
 		mode: import
 		source =
 				let
-				    Source = Warehouse{[Schema = "star", Item = "dim_supplier"]}[Data],
-				    Renamed = Table.RenameColumns(Source, {{"supplier_key", "Supplier Key"}, {"supplier", "Supplier"}, {"seller_id", "Seller ID"}, {"city_key", "City Key"}}),
+				    Source = Value.NativeQuery(Warehouse, "SELECT s.supplier_key, s.supplier, s.seller_id, c.city, t.state FROM star.dim_supplier s JOIN star.dim_supplier_city c ON c.city_key = s.city_key JOIN star.dim_supplier_state t ON t.state_key = c.state_key"),
+				    Renamed = Table.RenameColumns(Source, {{"supplier_key", "Supplier Key"}, {"supplier", "Supplier"}, {"seller_id", "Seller ID"}, {"city", "City"}, {"state", "State"}}),
 				    Typed = Table.TransformColumnTypes(Renamed, {
 					{"Supplier Key", Int64.Type},
 					{"Supplier", type text},
 					{"Seller ID", type text},
-					{"City Key", Int64.Type}
+					{"City", type text},
+					{"State", type text}
 				    })
 				in
 				    Typed

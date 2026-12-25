@@ -35,13 +35,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Supplier City"
+                      "Entity": "Supplier"
                     }
                   },
                   "Property": "City"
                 }
               },
-              "queryRef": "Supplier City.City",
+              "queryRef": "Supplier.City",
               "nativeQueryRef": "City",
               "displayName": "City"
             },
@@ -50,13 +50,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Supplier State"
+                      "Entity": "Supplier"
                     }
                   },
                   "Property": "State"
                 }
               },
-              "queryRef": "Supplier State.State",
+              "queryRef": "Supplier.State",
               "nativeQueryRef": "State",
               "displayName": "State"
             }

@@ -1,4 +1,4 @@
-/// Dimension. One row per product; its category and department are in Category and Department.
+/// Dimension. One row per product, with its category and the department that buys it. Row-level security filters this table by department.
 table Product
 	lineageTag: 9b0e1c9a-7b8a-5cde-82f9-09af88b31357
 
@@ -24,14 +24,21 @@ table Product
 
 		annotation SummarizationSetBy = User
 
-	/// Key of the product's category; -1 (Unknown) for the products with no category. Joins Category.
-	column 'Category Key'
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: 9a526a45-e795-5270-a625-bd8d0d09286b
+	/// The English category name from the categories file; Unknown for the products with no category.
+	column Category
+		dataType: string
+		lineageTag: 77db51e7-5f21-54b8-96db-cc0885a6f08d
 		summarizeBy: none
-		sourceColumn: Category Key
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	/// The buying department, from the categories file. Products with no category sit in Other.
+	column Department
+		dataType: string
+		lineageTag: 74aa832c-0691-5bd1-a77f-186117cc39c1
+		summarizeBy: none
+		sourceColumn: Department
 
 		annotation SummarizationSetBy = User
 
@@ -39,12 +46,13 @@ table Product
 		mode: import
 		source =
 				let
-				    Source = Warehouse{[Schema = "star", Item = "dim_product"]}[Data],
-				    Renamed = Table.RenameColumns(Source, {{"product_key", "Product Key"}, {"product_id", "Product ID"}, {"category_key", "Category Key"}}),
+				    Source = Value.NativeQuery(Warehouse, "SELECT p.product_key, p.product_id, c.category, d.department FROM star.dim_product p JOIN star.dim_category c ON c.category_key = p.category_key JOIN star.dim_department d ON d.department_key = c.department_key"),
+				    Renamed = Table.RenameColumns(Source, {{"product_key", "Product Key"}, {"product_id", "Product ID"}, {"category", "Category"}, {"department", "Department"}}),
 				    Typed = Table.TransformColumnTypes(Renamed, {
 					{"Product Key", Int64.Type},
 					{"Product ID", type text},
-					{"Category Key", Int64.Type}
+					{"Category", type text},
+					{"Department", type text}
 				    })
 				in
 				    Typed
