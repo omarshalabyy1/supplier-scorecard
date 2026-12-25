@@ -35,8 +35,10 @@ The model is 9 tables and 6 relationships, drawn in `docs/star-schema.drawio.svg
 `Supplier` (with city and state), `Product` (with category and department), `Order Status` and a `Date` joined three times (promised
 active, ordered and delivered inactive), and three tables kept without a relationship on purpose (`Buyer`, `Client Setting`, `Weekly Summary`).
 
-Written, not opened in Desktop: nobody has yet seen these files render, and the new PostgreSQL SQL has not run (Docker was kept off; the
-same SQL ran on DuckDB, `python analysis/baseline.py`). If Desktop reports an error, note the message and the file.
+Checked with the real data on 2026-12-25: `python load.py` ran in PostgreSQL 17 (`All checks passed`, 112,650 order lines), `summarize.py`
+wrote the 11 weekly summaries again, and the report was refreshed in Power BI Desktop on a CSV export of the same tables: no table or
+measure error, and the cards of pages 1 to 3 show the numbers of `06-checks.md`. Not checked: the database sign-in in Desktop, the click
+and drill-through checks, and View as role.
 
 ## Plan from nothing
 

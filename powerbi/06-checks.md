@@ -30,7 +30,7 @@ written by `summarize.py` (needs Ollama), so its 11 rows are from the last run, 
 Captured from the input files before the model changed (`python analysis/baseline.py --capture` -> `baseline.json`), and recomputed from
 the redesigned tables, joined back by key (`python analysis/baseline.py`): every number in `baseline.json` is identical (overall
 scorecard, 10 departments, 23 states, 18 promised months, top 10 suppliers, S0082, the watch list, the summary week, the date roles).
-This proves the data and the keys. The DAX is **not** run: check the pages below in Desktop.
+This proves the data and the keys. On 2026-12-25 the report was refreshed in Desktop with the real data: the cards of pages 1 to 3 match the tables below.
 
 Late lines by supplier state (all 23 are in `baseline.json`):
 
